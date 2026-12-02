@@ -19,6 +19,7 @@ import 'package:rhythmo/core/network/network_status.dart';
 import 'package:rhythmo/core/network/offline_strip.dart';
 import 'package:rhythmo/core/offline/offline_outbox.dart';
 import 'package:rhythmo/core/offline/offline_playback.dart';
+import 'package:rhythmo/core/offline/reconnect_sync.dart';
 import 'package:rhythmo/core/offline/response_cache.dart';
 import 'package:rhythmo/features/auth/application/auth_controller.dart';
 import 'package:rhythmo/features/auth/data/token_store.dart';
@@ -426,26 +427,21 @@ class _RhythmoAppState extends State<RhythmoApp> {
         await _playlists?.sendPending(action);
       });
 
-  bool _wasOnline = true;
+  late final _reconnectSync = ReconnectSync(
+    revalidate: () async {
+      await _auth?.revalidate();
+    },
+    flush: _sendOfflineChanges,
+    refresh: () {
+      _library?.load();
+      _playlists?.load();
+      _player?.favorites.refresh();
+      _sync?.retryOffline();
+    },
+  );
 
-  /// Back online: check the session and bring what was shown from the
-  /// device up to date.
   void _onNetworkChanged() {
-    final online = _network.online;
-    if (online && !_wasOnline) {
-      _catchUp();
-    }
-    _wasOnline = online;
-  }
-
-  Future<void> _catchUp() async {
-    await _auth?.revalidate();
-    // What was changed offline first, so the reloads include it.
-    await _sendOfflineChanges();
-    _library?.load();
-    _playlists?.load();
-    _player?.favorites.refresh();
-    _sync?.retryOffline();
+    _reconnectSync.networkChanged(_network.online);
   }
 
   @override
