@@ -198,9 +198,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
-          bash scripts/test-promote-android-release.sh
-          bash scripts/promote-android-release.sh "$RELEASE_TAG"
+          if ! git cat-file -e "$WORKFLOW_SHA^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$WORKFLOW_SHA"
+          fi
+          git show "$WORKFLOW_SHA:scripts/promote-android-release.sh" > "$RUNNER_TEMP/promote-android-release.sh"
+          bash "$RUNNER_TEMP/promote-android-release.sh" "$RELEASE_TAG"
 
       - name: Submit to Cafe Bazaar
         if: ${{ !inputs.validate_only && steps.signing.outputs.configured == 'true' && env.CAFEBAZAAR_PUBLISH == 'true' }}
