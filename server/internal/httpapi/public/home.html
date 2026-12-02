@@ -1,16 +1,45 @@
 {{define "head"}}{{with .Verify.Google}}<meta name="google-site-verification" content="{{.}}">
 {{end}}{{with .Verify.Bing}}<meta name="msvalidate.01" content="{{.}}">
-{{end}}{{end}}
+{{end}}
+<style>
+.landing-intro{padding-block:clamp(48px,9vw,104px) clamp(36px,6vw,72px);max-width:740px}
+.landing-intro h1{font-size:clamp(38px,7vw,72px);line-height:1.24;margin:0;text-wrap:balance}
+.landing-intro p{max-width:54ch;margin:var(--space-4) 0 0;color:var(--muted);font-size:clamp(16px,2.2vw,20px)}
+.landing-discover{border-block:1px solid var(--border);padding-block:var(--space-8)}
+.landing-discover h2,.landing-library h2,.landing-faq h2{margin:0;font-size:clamp(24px,4vw,36px);line-height:1.45}
+.landing-discover p,.landing-faq p,.landing-library p{color:var(--muted)}
+.landing-discover p{margin:var(--space-2) 0 var(--space-4)}
+.landing-lists{display:grid;gap:var(--space-8);margin-block-start:var(--space-6)}
+.landing-lists>*{min-width:0}
+.landing-lists h3,.landing-library h3{margin:0;font-size:18px}
+.landing-library,.landing-faq{padding-block:var(--space-12)}
+.landing-library ul{list-style:none;padding:0;margin:var(--space-5) 0 0}
+.landing-library li{border-block-start:1px solid var(--border);padding-block:var(--space-4)}
+.landing-library p{margin:var(--space-1) 0 0}
+.landing-faq{border-block-start:1px solid var(--border)}
+.landing-faq details{border-block-end:1px solid var(--border)}
+.landing-faq summary{cursor:pointer;min-height:48px;padding-block:var(--space-3);font-weight:700}
+.landing-faq summary:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.landing-faq details p{margin:0 0 var(--space-4)}
+@media(min-width:720px){.landing-lists{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+{{end}}
 {{define "content"}}
-<section class="hero">
-<h1>ریتمو، کتابخانه‌ی موسیقی ابری تو</h1>
-<p>آهنگ‌هایت را با کیفیت اصلی آپلود کن، فهرست پخش بساز و روی وب و اندروید گوش بده؛ فهرست‌های پخش محبوب را هم بدون ثبت‌نام بشنو.</p>
-<div class="cta"><a class="button primary" href="/app/">شروع رایگان</a>{{with .AndroidApp}}<a class="button" href="{{.}}" rel="noopener">دریافت اپ اندروید</a>{{end}}</div>
-<ul class="features">
-{{range .Features}}<li><h3>{{.Title}}</h3><p>{{.Text}}</p></li>
-{{end}}</ul>
+<section class="landing-intro" aria-labelledby="landing-title">
+<h1 id="landing-title">آهنگ‌های خودت، همیشه همراهت</h1>
+<p>موسیقی‌ات را با کیفیت اصلی در کتابخانهٔ ریتمو نگه دار، فهرست پخش بساز و روی وب و اندروید گوش بده.</p>
+<div class="cta">
+<a class="button primary" href="/app/">ورود به وب‌اپ</a>
+{{with .AndroidApp}}<a class="button" href="{{.}}" rel="noopener">دریافت نسخهٔ اندروید</a>{{end}}
+</div>
 </section>
-<h2 class="section" id="playlists">فهرست‌های پخش محبوب</h2>
+<section class="landing-discover" aria-labelledby="discover">
+<h2 id="discover">موسیقی تازه پیدا کن</h2>
+<p>آهنگ‌ها و فهرست‌های پخش عمومی را بدون ثبت‌نام بشنو.</p>
+<a class="button" href="/store">مرور گنجینهٔ ریتمو</a>
+<div class="landing-lists">
+<div>
+<h3 id="playlists">فهرست‌های پخش محبوب</h3>
 {{if .Playlists}}
 <ol class="list">
 {{range .Playlists}}<li><a class="row" href="/p/{{.ShareToken}}">
@@ -22,9 +51,10 @@
 {{else}}
 <p class="empty">هنوز فهرست پخش عمومی‌ای نیست. در اپ ریتمو یک فهرست پخش بساز و هنگام اشتراک‌گذاری «عمومی» را انتخاب کن.</p>
 {{end}}
+</div>
 {{if .Songs}}
-<section aria-labelledby="store-songs">
-<h2 class="section" id="store-songs">آهنگ‌های محبوب گنجینه</h2>
+<div>
+<h3 id="store-songs">آهنگ‌های محبوب گنجینه</h3>
 <ol class="list">
 {{range .Songs}}<li><a class="row" href="{{.Link}}">
 <span class="art">{{template "note"}}</span>
@@ -32,11 +62,22 @@
 </a></li>
 {{end}}</ol>
 <nav class="chips" aria-label="مرور گنجینه"><a class="button" href="/store">همه‌ی آهنگ‌ها</a><a class="button" href="/store/artists">خواننده‌ها</a><a class="button" href="/store/albums">آلبوم‌ها</a></nav>
+</div>
+{{end}}
+</div>
+</section>
+{{if .Features}}
+<section class="landing-library" aria-labelledby="library">
+<h2 id="library">کتابخانهٔ موسیقی تو</h2>
+<ul>
+{{range .Features}}<li><h3>{{.Title}}</h3><p>{{.Text}}</p></li>{{end}}
+</ul>
 </section>
 {{end}}
-<section class="faq" aria-labelledby="faq">
-<h2 class="section" id="faq">پرسش‌های رایج</h2>
-{{range .Questions}}<h3>{{.Question}}</h3>
-<p>{{.Answer}}</p>
-{{end}}</section>
+{{if .Questions}}
+<section class="landing-faq" aria-labelledby="faq">
+<h2 id="faq">پرسش‌های رایج</h2>
+{{range .Questions}}<details><summary>{{.Question}}</summary><p>{{.Answer}}</p></details>{{end}}
+</section>
+{{end}}
 {{end}}
