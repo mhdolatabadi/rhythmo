@@ -378,10 +378,13 @@ func TestFrontPageExplainsRhythmoWithFAQ(t *testing.T) {
 
 	for _, want := range []string{
 		"<title>ریتمو | پخش آنلاین موسیقی و فضای ابری برای آهنگ‌هایت</title>",
-		"<h1>ریتمو، کتابخانه‌ی موسیقی ابری تو</h1>",
+		"<h1 id=\"landing-title\">آهنگ‌های خودت، همیشه همراهت</h1>",
 		"کتابخانه‌ی ابری با کیفیت اصلی",
-		`<h2 class="section" id="playlists">فهرست‌های پخش محبوب</h2>`,
-		`<h2 class="section" id="faq">پرسش‌های رایج</h2>`,
+		`<h3 id="playlists">فهرست‌های پخش محبوب</h3>`,
+		`<h2 id="faq">پرسش‌های رایج</h2>`,
+		`href="/app/">ورود به وب‌اپ</a>`,
+		`href="/store">مرور گنجینهٔ ریتمو</a>`,
+		`<details><summary>`,
 		"بله. هر حساب ۲ گیگابایت فضای ابری برای موسیقی دارد.",
 		`href="https://cafebazaar.ir/app/ir.mhdolatabadi.nafir"`,
 		`<meta name="twitter:card" content="summary_large_image">`,
@@ -427,7 +430,7 @@ func TestFrontPageExplainsRhythmoWithFAQ(t *testing.T) {
 func TestFrontPageOffersAndroidOnlyForAnHTTPSLink(t *testing.T) {
 	for _, link := range []string{"", "http://example.com/app.apk", "javascript:alert(1)", "https://user@example.com/"} {
 		site := NewHandler(Config{Public: NewPublicPages(&sharingStore{}, fixedPresigner{}, AnonymousLimits{}).WithAndroidApp(link)})
-		if page := get(site, "/").Body.String(); strings.Contains(page, "دریافت اپ اندروید") {
+		if page := get(site, "/").Body.String(); strings.Contains(page, "دریافت نسخهٔ اندروید") {
 			t.Errorf("Android button shown for %q", link)
 		}
 	}
