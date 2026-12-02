@@ -130,6 +130,37 @@ jobs:
           mv build/app/outputs/bundle/release/app-release.aab \
             "rhythmo-${{ steps.version.outputs.tag }}-android-${{ steps.signing.outputs.label }}.aab"
 
+      - name: Build signed direct-download Android APK
+        id: direct
+        if: steps.signing.outputs.configured == 'true' && hashFiles('scripts/android-update-manifest.py') != ''
+        shell: bash
+        env:
+          ORG_GRADLE_PROJECT_rhythmoDirect: 'true'
+          API_BASE_URL: ${{ vars.NAFIR_API_BASE_URL || 'https://rhythmo.ir' }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          flutter build apk --release \
+            --build-name="$VERSION_NAME" \
+            --build-number="$GITHUB_RUN_NUMBER" \
+            --dart-define="API_BASE_URL=$API_BASE_URL"
+          cp build/app/outputs/flutter-apk/app-release.apk rhythmo-android-direct.apk
+          apkanalyzer="${ANDROID_HOME}/cmdline-tools/latest/bin/apkanalyzer"
+          permission=android.permission.REQUEST_INSTALL_PACKAGES
+          "$apkanalyzer" manifest permissions rhythmo-android-direct.apk | grep -Fx "$permission"
+          "$apkanalyzer" manifest permissions "rhythmo-${{ steps.version.outputs.tag }}-android-production-signed.apk" > store-permissions.txt
+          if grep -Fxq "$permission" store-permissions.txt; then
+            echo "::error::Store APK requests package installation permission"
+            exit 1
+          fi
+          python3 scripts/test-android-update-manifest.py
+          python3 scripts/android-update-manifest.py rhythmo-android-direct.apk "$GITHUB_RUN_NUMBER" > android-update.json
+          {
+            echo 'files<<DIRECT_ASSETS'
+            echo 'rhythmo-android-direct.apk'
+            echo 'android-update.json'
+            echo 'DIRECT_ASSETS'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Upload Android packages
         uses: actions/upload-artifact@v4
         with:
@@ -151,6 +182,7 @@ jobs:
           files: |
             rhythmo-${{ steps.version.outputs.tag }}-android-production-signed.apk
             rhythmo-${{ steps.version.outputs.tag }}-android-production-signed.aab
+            ${{ steps.direct.outputs.files }}
 
       - name: Submit to Cafe Bazaar
         if: steps.signing.outputs.configured == 'true' && env.CAFEBAZAAR_PUBLISH == 'true'

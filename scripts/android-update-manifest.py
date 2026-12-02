@@ -12,7 +12,7 @@ def manifest(apk: Path, version_code: int) -> dict:
     if version_code < 1:
         raise ValueError("version code must be positive")
     tag = f"v0.1.{version_code}"
-    expected_name = f"rhythmo-{tag}-android-direct-production-signed.apk"
+    expected_name = "rhythmo-android-direct.apk"
     if apk.name != expected_name:
         raise ValueError(f"expected a direct release APK named {expected_name}")
 

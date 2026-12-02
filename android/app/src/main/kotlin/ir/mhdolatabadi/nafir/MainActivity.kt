@@ -29,6 +29,23 @@ import java.io.IOException
 // Shares the Flutter engine with audio_service's background playback service,
 // so music keeps playing and responds to media controls with the app closed.
 class MainActivity : AudioServiceActivity() {
+    private val directUpdater by lazy { DirectUpdater(this) }
+
+    override fun onResume() {
+        super.onResume()
+        directUpdater.resume()
+    }
+
+    override fun onPause() {
+        directUpdater.pause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        directUpdater.close()
+        super.onDestroy()
+    }
+
     private val channelName = "ir.mhdolatabadi.nafir/local_audio"
     private val permissionRequest = 4102
     private val writePermissionRequest = 4103
