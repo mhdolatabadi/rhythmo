@@ -93,12 +93,13 @@ jobs:
         id: signing
         shell: bash
         env:
+          VALIDATE_ONLY: ${{ inputs.validate_only }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: |
-          if [[ -n "${ANDROID_KEYSTORE_BASE64}" && -n "${ANDROID_KEY_ALIAS}" && -n "${ANDROID_KEY_PASSWORD}" && -n "${ANDROID_STORE_PASSWORD}" ]]; then
+          if [[ "$VALIDATE_ONLY" != true && -n "${ANDROID_KEYSTORE_BASE64}" && -n "${ANDROID_KEY_ALIAS}" && -n "${ANDROID_KEY_PASSWORD}" && -n "${ANDROID_STORE_PASSWORD}" ]]; then
             printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > android/app/release.jks
             {
               printf 'storePassword=%s\n' "${ANDROID_STORE_PASSWORD}"
@@ -113,7 +114,7 @@ jobs:
             echo "configured=true" >> "${GITHUB_OUTPUT}"
             echo "label=production-signed" >> "${GITHUB_OUTPUT}"
           else
-            echo "::warning::Android release signing secrets are missing; building test-signed packages with the debug key and skipping GitHub Release publication."
+            echo "::notice::Using the debug key for a validation build or because release signing credentials are unavailable."
             echo "configured=false" >> "${GITHUB_OUTPUT}"
             echo "label=test-signed" >> "${GITHUB_OUTPUT}"
           fi

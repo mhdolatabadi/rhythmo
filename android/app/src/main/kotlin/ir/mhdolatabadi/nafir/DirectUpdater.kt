@@ -17,6 +17,8 @@ import java.util.concurrent.Executors
 import javax.net.ssl.HttpsURLConnection
 import org.json.JSONObject
 
+class DirectUpdateFileProvider : FileProvider()
+
 /** The separately distributed APK is the only build with the installer provider. */
 internal class DirectUpdater(private val activity: Activity) {
     private val authority = "${activity.packageName}.updates"
