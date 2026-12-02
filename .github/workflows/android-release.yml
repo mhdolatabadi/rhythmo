@@ -15,6 +15,10 @@ on:
         description: Also submit this release to Cafe Bazaar for review
         type: boolean
         default: false
+      validate_only:
+        description: Build and verify packages without publishing a release or submitting to a store
+        type: boolean
+        default: false
 
 run-name: Android release for deploy ${{ inputs.deployment_run }}
 
@@ -43,7 +47,7 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Validate automatic publication credentials
-        if: env.CAFEBAZAAR_PUBLISH == 'true'
+        if: ${{ !inputs.validate_only && env.CAFEBAZAAR_PUBLISH == 'true' }}
         shell: bash
         env:
           CAFEBAZAAR_API_SECRET: ${{ secrets.CAFEBAZAAR_API_SECRET }}
@@ -132,7 +136,7 @@ jobs:
 
       - name: Build signed direct-download Android APK
         id: direct
-        if: steps.signing.outputs.configured == 'true' && hashFiles('scripts/android-update-manifest.py') != ''
+        if: (steps.signing.outputs.configured == 'true' || inputs.validate_only) && hashFiles('scripts/android-update-manifest.py') != ''
         shell: bash
         env:
           ORG_GRADLE_PROJECT_rhythmoDirect: 'true'
@@ -147,17 +151,19 @@ jobs:
           apkanalyzer="${ANDROID_HOME}/cmdline-tools/latest/bin/apkanalyzer"
           permission=android.permission.REQUEST_INSTALL_PACKAGES
           "$apkanalyzer" manifest permissions rhythmo-android-direct.apk | grep -Fx "$permission"
-          "$apkanalyzer" manifest permissions "rhythmo-${{ steps.version.outputs.tag }}-android-production-signed.apk" > store-permissions.txt
+          "$apkanalyzer" manifest permissions "rhythmo-${{ steps.version.outputs.tag }}-android-${{ steps.signing.outputs.label }}.apk" > store-permissions.txt
           if grep -Fxq "$permission" store-permissions.txt; then
             echo "::error::Store APK requests package installation permission"
             exit 1
           fi
           python3 scripts/test-android-update-manifest.py
-          python3 scripts/android-update-manifest.py rhythmo-android-direct.apk "$GITHUB_RUN_NUMBER" > android-update.json
+          if [[ "${{ steps.signing.outputs.configured }}" == true ]]; then
+            python3 scripts/android-update-manifest.py rhythmo-android-direct.apk "$GITHUB_RUN_NUMBER" > android-update.json
+          fi
           {
             echo 'files<<DIRECT_ASSETS'
             echo 'rhythmo-android-direct.apk'
-            echo 'android-update.json'
+            if [[ -f android-update.json ]]; then echo 'android-update.json'; fi
             echo 'DIRECT_ASSETS'
           } >> "$GITHUB_OUTPUT"
 
@@ -168,16 +174,18 @@ jobs:
           path: |
             rhythmo-${{ steps.version.outputs.tag }}-android-${{ steps.signing.outputs.label }}.apk
             rhythmo-${{ steps.version.outputs.tag }}-android-${{ steps.signing.outputs.label }}.aab
+            ${{ steps.direct.outputs.files }}
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: steps.signing.outputs.configured == 'true'
+        if: ${{ !inputs.validate_only && steps.signing.outputs.configured == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ steps.revision.outputs.sha }}
           name: rhythmo ${{ steps.version.outputs.tag }}
           generate_release_notes: true
+          make_latest: ${{ steps.direct.outcome == 'success' && 'legacy' || 'false' }}
           fail_on_unmatched_files: true
           files: |
             rhythmo-${{ steps.version.outputs.tag }}-android-production-signed.apk
@@ -185,7 +193,7 @@ jobs:
             ${{ steps.direct.outputs.files }}
 
       - name: Submit to Cafe Bazaar
-        if: steps.signing.outputs.configured == 'true' && env.CAFEBAZAAR_PUBLISH == 'true'
+        if: ${{ !inputs.validate_only && steps.signing.outputs.configured == 'true' && env.CAFEBAZAAR_PUBLISH == 'true' }}
         env:
           CAFEBAZAAR_API_SECRET: ${{ secrets.CAFEBAZAAR_API_SECRET }}
           CAFEBAZAAR_AUTO_PUBLISH: 'true'
