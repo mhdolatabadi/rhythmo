@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:rhythmo/features/library/data/track_artwork.dart';
 import 'package:rhythmo/features/player/data/track_notification_artwork.dart';
 import 'package:rhythmo/features/journey/application/listening_journey.dart';
@@ -441,7 +443,7 @@ class _RhythmoAppState extends State<RhythmoApp> {
   );
 
   void _onNetworkChanged() {
-    _reconnectSync.networkChanged(_network.online);
+    unawaited(_reconnectSync.networkChanged(_network.online));
   }
 
   @override
