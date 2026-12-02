@@ -10,6 +10,12 @@ on:
         description: Git ref or commit to deploy
         required: false
         default: main
+      quality_run_id:
+        description: Optional Quality checks run ID for the exact main push
+        required: false
+      images_run_id:
+        description: Optional Images run ID for the exact main revision
+        required: false
 
 permissions:
   actions: write
@@ -42,14 +48,20 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "tree=$(git rev-parse HEAD:server/transcriber)" >> "$GITHUB_OUTPUT"
 
+      - name: Load the run verifier from the workflow revision
+        env:
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: git show "$WORKFLOW_SHA:scripts/deploy-workflow-state.sh" > "$RUNNER_TEMP/deploy-workflow-state.sh"
+
       - name: Require successful main CI for the exact revision
         env:
           GH_TOKEN: ${{ github.token }}
           DEPLOY_SHA: ${{ steps.revision.outputs.sha }}
+          QUALITY_RUN_ID: ${{ github.event.workflow_run.id || inputs.quality_run_id }}
         run: |
           git merge-base --is-ancestor "$DEPLOY_SHA" origin/main
-          state="$(gh run list --workflow ci.yml --commit "$DEPLOY_SHA" --event push --limit 1 --json conclusion --jq '.[0].conclusion')"
-          [[ "$state" == success ]] || { echo 'This revision has not passed main CI.' >&2; exit 1; }
+          state="$(bash "$RUNNER_TEMP/deploy-workflow-state.sh" ci.yml "$DEPLOY_SHA" push "$QUALITY_RUN_ID")"
+          [[ "$state" == completed:success ]] || { echo 'This revision has not passed main CI.' >&2; exit 1; }
           test -f scripts/deploy_image_bundle.py
 
       - name: Wait for immutable images
@@ -57,9 +69,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DEPLOY_SHA: ${{ steps.revision.outputs.sha }}
+          IMAGES_RUN_ID: ${{ inputs.images_run_id }}
         run: |
           for attempt in $(seq 1 40); do
-            state="$(gh run list --workflow images.yml --commit "$DEPLOY_SHA"               --limit 1 --json status,conclusion               --jq 'if length == 0 then "waiting" else .[0].status + ":" + (. [0].conclusion // "") end')"
+            state="$(bash "$RUNNER_TEMP/deploy-workflow-state.sh" images.yml "$DEPLOY_SHA" "" "$IMAGES_RUN_ID")"
             case "$state" in
               completed:success) exit 0 ;;
               completed:*) echo "Images workflow failed: $state" >&2; exit 1 ;;
