@@ -421,7 +421,7 @@ func TestFrontPageExplainsRhythmoWithFAQ(t *testing.T) {
 	// Every visible question is in the structured data, and the other way round.
 	for _, q := range questions {
 		name := q.(map[string]any)["name"].(string)
-		if !strings.Contains(page, "<h3>"+name+"</h3>") {
+		if !strings.Contains(page, "<summary>"+name+"</summary>") {
 			t.Errorf("structured question %q is not on the page", name)
 		}
 	}
