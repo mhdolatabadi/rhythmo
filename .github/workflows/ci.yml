@@ -226,6 +226,7 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_deploy_image_bundle.py' -v
           bash scripts/test-deploy-bundle.sh
           bash scripts/test-deploy-workflow-state.sh
+          bash scripts/test-promote-android-release.sh
           bash -n deploy/pull-pinned-image.sh
           bash -n scripts/test-deploy-image-mirror.sh
           bash scripts/test-deploy-image-mirror.sh
