@@ -124,6 +124,11 @@ Future<void> _pump(WidgetTester tester, Size logical, double ratio,
         picker: FakePicker(null),
       )));
   await tester.pumpAndSettle();
+  await tester.runAsync(() async {
+    final context = tester.element(find.byType(Scaffold).first);
+    await precacheImage(const AssetImage('assets/icon/rhythmo.png'), context);
+  });
+  await tester.pump();
 }
 
 Future<void> _capture(WidgetTester tester, String out, String name) async {
