@@ -382,7 +382,6 @@ func TestFrontPageExplainsRhythmoWithFAQ(t *testing.T) {
 		"کتابخانه‌ی ابری با کیفیت اصلی",
 		`<h3 id="playlists">فهرست‌های پخش محبوب</h3>`,
 		`<h2 id="faq">پرسش‌های رایج</h2>`,
-		`<img class="brand-mark" src="/rhythmo.png" alt="" width="40" height="40">`,
 		`href="/app/">ورود به وب‌اپ</a>`,
 		`href="/store">مرور گنجینهٔ ریتمو</a>`,
 		`<details><summary>`,
@@ -518,10 +517,10 @@ func TestPublicPagesShareCurrentBrandInHeaderAndFooter(t *testing.T) {
 	site := publicSite(&sharingStore{token: &token, public: true, name: "mix"}, AnonymousLimits{})
 	for _, path := range []string{"/", "/p/" + token, "/privacy", "/delete-account"} {
 		page := get(site, path).Body.String()
-		if strings.Count(page, `d="M135 179A34`) != 2 {
-			t.Errorf("%s must use the current r monogram in header and footer", path)
+		if strings.Count(page, `<img class="brand-mark" src="/rhythmo.png" alt="" width="40" height="40">`) != 2 {
+			t.Errorf("%s must use the launcher artwork in header and footer", path)
 		}
-		if strings.Contains(page, `rotate(-35`) {
+		if strings.Contains(page, `rotate(-35`) || strings.Contains(page, `d="M135 179A34`) {
 			t.Errorf("%s still contains the old logo", path)
 		}
 	}
