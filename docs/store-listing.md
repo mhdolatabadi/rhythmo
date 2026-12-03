@@ -183,9 +183,9 @@ in-app updater checks the latest manifest, verifies the downloaded size,
 SHA-256, application ID and version, then opens the Android installer for
 confirmation. Android enforces signing continuity.
 
-After the first supported release is published, set `ANDROID_APP_URL` to
-`https://github.com/mhdolatabadi/rhythmo/releases/latest/download/rhythmo-android-direct.apk`
-to offer that same APK on the landing page. Keep the latest release on a
+The production Compose configuration points the landing download to the
+[same direct APK](https://github.com/mhdolatabadi/rhythmo/releases/latest/download/rhythmo-android-direct.apk).
+Set `ANDROID_APP_URL` to override the production download URL. Keep the latest release on a
 revision with direct updates. To roll back, ship an equivalent build with a
 higher version code and both direct assets. Older revisions without the direct
 updater can still be built for stores, but promoting a release without the
