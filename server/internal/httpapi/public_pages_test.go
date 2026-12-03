@@ -382,6 +382,7 @@ func TestFrontPageExplainsRhythmoWithFAQ(t *testing.T) {
 		"کتابخانه‌ی ابری با کیفیت اصلی",
 		`<h3 id="playlists">فهرست‌های پخش محبوب</h3>`,
 		`<h2 id="faq">پرسش‌های رایج</h2>`,
+		`<img class="brand-mark" src="/rhythmo.png" alt="" width="40" height="40">`,
 		`href="/app/">ورود به وب‌اپ</a>`,
 		`href="/store">مرور گنجینهٔ ریتمو</a>`,
 		`<details><summary>`,

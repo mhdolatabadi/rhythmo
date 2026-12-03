@@ -41,7 +41,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,audio:focus-visible{out
 header.site{position:sticky;top:0;z-index:1;background:#121522ed;border-bottom:1px solid var(--border);box-shadow:0 12px 32px #00000045;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
 header.site .wrap{display:flex;align-items:center;gap:var(--space-3);min-height:80px;padding-block:var(--space-2)}
 .brand{display:inline-flex;align-items:center;gap:var(--space-2);min-height:48px;text-decoration:none;font-weight:800;font-size:20px;flex:none}
-.brand svg,.footer-mark svg{width:40px;height:40px;display:block;border-radius:var(--control)}
+.brand-mark{width:40px;height:40px;display:block;border-radius:var(--control)}
 .spacer{flex:1;min-width:0}
 .button{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:48px;padding:var(--space-2) var(--space-5);border-radius:var(--control);text-decoration:none;font:600 14px/1.5 Vazirmatn,Tahoma,system-ui,sans-serif;border:1px solid var(--outline);background:var(--surface);color:var(--text);cursor:pointer;text-align:center}
 .button.primary{background:var(--primary);color:var(--on-primary);border-color:transparent}
@@ -127,7 +127,7 @@ a.title:hover,.sub a:hover{text-decoration:underline}
 body.has-bar{padding-bottom:152px}
 button.button{font-family:inherit}
 .button .icon{width:18px;height:18px}
-@media(max-width:420px){header.site .wrap{gap:var(--space-2)}header.site .button{padding-inline:var(--space-3)}.hero,.prose{padding:var(--space-5)}.brand{font-size:18px}.brand svg{width:32px;height:32px}}
+@media(max-width:420px){header.site .wrap{gap:var(--space-2)}header.site .button{padding-inline:var(--space-3)}.hero,.prose{padding:var(--space-5)}.brand{font-size:18px}.brand .brand-mark{width:32px;height:32px}}
 </style>
 </head>
 <body>
@@ -148,10 +148,4 @@ button.button{font-family:inherit}
 {{define "play"}}<svg class="icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>{{end}}
 {{define "heart"}}<svg class="icon small" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg>{{end}}
 
-{{define "icon"}}<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-
-  <rect width="512" height="512" fill="#0B0D16"/>
-  <path fill="#FF626A" d="M135 179A34 34 0 0 1 203 179V343A34 34 0 0 1 135 343ZM135 267A132 132 0 0 1 267 135A34 34 0 0 1 267 203A64 64 0 0 0 203 267Z"/>
-  <path fill="#8D7CFF" d="M313 189A32 32 0 1 0 377 189A32 32 0 1 0 313 189Z"/>
-  <path fill="#8D7CFF" fill-opacity="0.5" d="M313 283A32 32 0 1 0 377 283A32 32 0 1 0 313 283Z"/>
-</svg>{{end}}
+{{define "icon"}}<img class="brand-mark" src="/rhythmo.png" alt="" width="40" height="40">{{end}}

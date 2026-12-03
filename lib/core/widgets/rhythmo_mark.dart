@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:rhythmo/core/design/design.dart';
 
-/// The rhythmo logo mark: a geometric lowercase r in ember with two violet
-/// beat dots, on the app icon's dark tile. It is drawn from the same 512-unit
-/// geometry as tool/generate_icons.py, so it matches the launcher icon.
+/// The same pulse-play artwork used by the Android launcher.
 class RhythmoMark extends StatelessWidget {
   const RhythmoMark({super.key, this.size = 44});
 
@@ -29,60 +27,10 @@ class RhythmoMark extends StatelessWidget {
             ),
           ],
         ),
-        child: CustomPaint(painter: const RhythmoMarkPainter()),
+        clipBehavior: Clip.antiAlias,
+        child:
+            Image.asset('assets/icon/rhythmo.png', excludeFromSemantics: true),
       ),
     );
   }
-}
-
-/// Paints the r monogram scaled to fit its canvas, without a background.
-class RhythmoMarkPainter extends CustomPainter {
-  const RhythmoMarkPainter();
-
-  // Geometry on the 512-unit icon grid, shared with tool/generate_icons.py.
-  static const double _grid = 512;
-  static const double _stem = 34;
-  static const double _outer = 132;
-  static const double _inner = 64;
-  static const double _dot = 32;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final scale = size.shortestSide / _grid;
-    canvas.save();
-    canvas.translate(
-      (size.width - _grid * scale) / 2,
-      (size.height - _grid * scale) / 2,
-    );
-    canvas.scale(scale);
-
-    final letter = Path()
-      // Stem: a rounded equalizer bar.
-      ..addRRect(
-          RRect.fromLTRBR(135, 145, 203, 377, const Radius.circular(_stem)))
-      // Shoulder: a quarter ring ending in a round cap.
-      ..moveTo(135, 267)
-      ..arcToPoint(const Offset(267, 135),
-          radius: const Radius.circular(_outer))
-      ..arcToPoint(const Offset(267, 203), radius: const Radius.circular(_stem))
-      ..arcToPoint(
-        const Offset(203, 267),
-        radius: const Radius.circular(_inner),
-        clockwise: false,
-      )
-      ..close();
-    canvas.drawPath(letter, Paint()..color = RhythmoColors.primary);
-
-    final dot = Paint()..color = RhythmoColors.secondary;
-    canvas.drawCircle(const Offset(345, 189), _dot, dot);
-    canvas.drawCircle(
-      const Offset(345, 283),
-      _dot,
-      Paint()..color = RhythmoColors.secondary.withValues(alpha: 0.5),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(RhythmoMarkPainter oldDelegate) => false;
 }
