@@ -32,7 +32,7 @@ Future<void> _pump(WidgetTester tester, Size size, List<Track> tracks) async {
 }
 
 void main() {
-  testWidgets('wide rows read as a table with the menu beside the format',
+  testWidgets('wide rows keep the artist as the only secondary detail',
       (tester) async {
     await _pump(tester, const Size(1440, 900), const [
       Track(
@@ -45,12 +45,11 @@ void main() {
         fileName: 'night-drive.flac',
       ),
     ]);
-    expect(find.text('Neon Roads'), findsOneWidget);
-    expect(find.text('FLAC'), findsOneWidget);
-    final format = tester.getRect(find.text('FLAC'));
-    final menu = tester.getRect(find.byTooltip('اقدامات آهنگ').first);
-    // The ⋮ sits right after the last column, not across the window.
-    expect((format.left - menu.right).abs(), lessThan(48));
+    expect(find.text('Night Drive'), findsOneWidget);
+    expect(find.text('Lumen'), findsOneWidget);
+    expect(find.text('Neon Roads'), findsNothing);
+    expect(find.text('FLAC'), findsNothing);
+    expect(find.byTooltip('اقدامات آهنگ'), findsOneWidget);
   });
 
   testWidgets('phone rows keep the artist as the only secondary detail',
