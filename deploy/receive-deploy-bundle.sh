@@ -24,7 +24,7 @@ cd "$checkout"
 git diff --quiet
 git diff --cached --quiet
 [[ -f deploy/.env ]] || { echo 'Missing production environment file.' >&2; exit 1; }
-for program in docker python3 gzip timeout; do command -v "$program" >/dev/null; done
+for program in docker python3 gzip timeout flock stat; do command -v "$program" >/dev/null; done
 platform="$(docker info --format '{{.OSType}}/{{.Architecture}}')"
 case "$platform" in linux/x86_64|linux/amd64) ;; *) echo 'Unsupported production platform.' >&2; exit 1 ;; esac
 
