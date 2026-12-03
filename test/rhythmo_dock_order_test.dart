@@ -33,7 +33,7 @@ void main() {
     ));
 
     // In RTL reading order, the first item is rightmost.
-    final labels = ['خانه', 'موسیقی من', 'پسندیده‌ها'];
+    final labels = ['موسیقی من', 'خانه', 'پسندیده‌ها'];
     final positions = [
       for (final label in labels) tester.getCenter(find.byTooltip(label)).dx,
     ];
@@ -42,9 +42,14 @@ void main() {
     }
 
     expect(find.byTooltip('جست‌وجو'), findsNothing);
-    await tester.tap(find.byTooltip('پسندیده‌ها'));
-    await tester.tap(find.byTooltip('موسیقی من'));
-    expect(destinations, [DockDestination.liked, DockDestination.library]);
+    for (final label in labels) {
+      await tester.tap(find.byTooltip(label));
+    }
+    expect(destinations, [
+      DockDestination.library,
+      DockDestination.home,
+      DockDestination.liked,
+    ]);
     expect(tester.takeException(), isNull);
   });
 }

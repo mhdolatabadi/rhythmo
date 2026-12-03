@@ -37,8 +37,8 @@ const dockNavHeight = 58.0;
 
 /// Only primary signed-in destinations appear in the bottom dock.
 const primaryDockDestinations = <DockDestination>[
-  DockDestination.home,
   DockDestination.library,
+  DockDestination.home,
   DockDestination.liked,
 ];
 
