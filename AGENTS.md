@@ -10,6 +10,7 @@ This file defines the standing rules for every contributor and coding agent work
 - Remaining `nafir` names are compatibility identifiers only and stay until a dedicated migration: the Android application ID and namespace `ir.mhdolatabadi.nafir` (changing it would orphan installs), platform channel names, on-device storage keys, the `nafir-music` bucket, database names, `NAFIR_*` server variables and the `NafirBot` account.
 - Keep Web and Android behavior consistent where platform capabilities allow it.
 - User-facing copy is Persian and the primary layout direction is RTL.
+- Maintain the visual identity assets listed in [DESIGN.md](DESIGN.md). Update affected screenshots, brand assets, or tokens in the same PR as the UI change.
 
 ## Issue-first delivery
 
