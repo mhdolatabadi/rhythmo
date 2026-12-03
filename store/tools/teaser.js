@@ -1,9 +1,12 @@
-const { chromium } = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
+const { chromium } = require('playwright');
+const source = process.env.RHYTHMO_ASSET_ORIGIN
+  ? new URL('/store/tools/', process.env.RHYTHMO_ASSET_ORIGIN).href
+  : 'file://' + __dirname + '/';
 const fs = require('fs');
 (async () => {
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-  await p.goto('file://' + __dirname + '/teaser.html');
+  await p.goto(new URL('teaser.html', source).href);
   await p.evaluate(() => document.fonts.ready);
   await p.waitForFunction(() => [...document.images].every(i => i.complete));
   const dur = await p.evaluate(() => window.DURATION);
