@@ -88,7 +88,10 @@ MOCK
 cat > "$tmp/bin/df" <<'MOCK'
 #!/usr/bin/env bash
 printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
-printf 'mock 999999999 1 %s 1%% /\n' "${MOCK_FREE_KIB:-999999998}"
+case "$2" in
+  /tmp) printf 'mock 999999999 1 %s 1%% /\n' "${MOCK_TEMP_KIB:-${MOCK_FREE_KIB:-999999998}}" ;;
+  *) printf '%s 999999999 1 %s 1%% /\n' "${MOCK_DOCKER_FS:-mock}" "${MOCK_DOCKER_KIB:-${MOCK_FREE_KIB:-999999998}}" ;;
+esac
 MOCK
 cat > "$tmp/bin/timeout" <<'MOCK'
 #!/usr/bin/env bash
@@ -188,6 +191,14 @@ done
 reset_log
 receive preflight
 [[ -d "$staging" ]] || fail 'Successful preflight did not create staging.'
+clear_stage
+
+# Charge the archive to the Docker filesystem only when it shares /tmp.
+preflight=(bash deploy/receive-deploy-bundle.sh preflight "$tmp/checkout" "$revision" "$tree" "$staging" 1048576 300)
+expect_failure env MOCK_TEMP_KIB=270000 MOCK_DOCKER_KIB=262145 "${preflight[@]}"
+grep -Fq 'Docker: 268436480 bytes free, 269484632 required' "$tmp/output.log"
+MOCK_TEMP_KIB=270000 MOCK_DOCKER_KIB=262145 MOCK_DOCKER_FS=separate "${preflight[@]}"
+[[ -d "$staging" ]] || fail 'Separate staging filesystem was rejected.'
 clear_stage
 
 # A corrupt archive is rejected before Docker import or checkout.

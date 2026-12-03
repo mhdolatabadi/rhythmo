@@ -36,14 +36,21 @@ if [[ "$phase" == preflight ]]; then
   git cat-file -e "$revision:scripts/deploy_image_bundle.py"
   [[ "$(git rev-parse "$revision:server/transcriber")" == "$tree" ]]
   docker_root="$(docker info --format '{{.DockerRootDir}}')"
-  free_kib() { df -Pk "$1" | awk 'END {print $4}'; }
-  temp_free="$(free_kib /tmp)"
-  docker_free="$(free_kib "$docker_root")"
-  # Account for the compressed archive plus load/extraction headroom, including
-  # hosts where /tmp and Docker share one filesystem. Do not prune to make room.
-  required=$((archive_bytes + image_bytes * 2 + 268435456))
-  if (( temp_free * 1024 < archive_bytes + 268435456 || docker_free * 1024 < required )); then
-    echo 'Insufficient disk space for verified image staging; no services changed.' >&2
+  filesystem() { df -Pk "$1" | awk 'END {print $1, $4}'; }
+  read -r temp_fs temp_kib < <(filesystem /tmp)
+  read -r docker_fs docker_kib < <(filesystem "$docker_root")
+  [[ "$temp_kib" =~ ^[0-9]+$ && "$docker_kib" =~ ^[0-9]+$ ]] || exit 1
+  reserve=$((256 * 1024 * 1024))
+  temp_required=$((archive_bytes + reserve))
+  docker_required=$((image_bytes * 2 + reserve))
+  if [[ "$temp_fs" == "$docker_fs" ]]; then
+    docker_required=$((docker_required + archive_bytes))
+  fi
+  temp_free=$((temp_kib * 1024))
+  docker_free=$((docker_kib * 1024))
+  if (( temp_free < temp_required || docker_free < docker_required )); then
+    printf 'Insufficient disk space for verified image staging; no services changed. Temporary: %s bytes free, %s required. Docker: %s bytes free, %s required.\n' \
+      "$temp_free" "$temp_required" "$docker_free" "$docker_required" >&2
     exit 1
   fi
   mkdir -m 700 -- "$staging"
