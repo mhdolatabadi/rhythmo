@@ -39,6 +39,29 @@ class LibraryEntry {
     if (local == null) return cloud;
     return cloud.withDeviceCopy(local.sourceUri!, deviceAddedAt: local.addedAt);
   }
+
+  /// An offline edit to the device file is visible without changing the
+  /// cloud identity or overwriting its metadata.
+  Track trackForDisplay({required bool offline}) {
+    final device = local;
+    final merged = track;
+    if (!offline || cloud == null || device == null || device.version <= 1) {
+      return merged;
+    }
+    return merged.withMetadata(
+      title: device.title,
+      fileName: device.fileName,
+      artist: device.artist,
+      album: device.album,
+      albumArtist: device.albumArtist,
+      composer: device.composer,
+      genre: device.genre,
+      year: device.year,
+      trackNumber: device.trackNumber,
+      discNumber: device.discNumber,
+      comment: device.comment,
+    );
+  }
 }
 
 /// Merges the account's tracks with the device's music so each file appears
