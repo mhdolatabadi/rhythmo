@@ -85,6 +85,24 @@ void main() {
     expect(entries.last.track.title, 'Edited');
   });
 
+  test('offline display keeps cloud identity and shows verified device edits',
+      () {
+    final local = Track(
+      id: 'device:1',
+      title: 'Edited offline',
+      sourceUri: Uri.parse('content://media/1'),
+      contentType: 'audio/mpeg',
+      sizeBytes: 140,
+      version: 2,
+    );
+    final entry = LibraryEntry(cloud: cloud('uploaded'), local: local);
+    expect(entry.trackForDisplay(offline: false).title, 'uploaded');
+    final display = entry.trackForDisplay(offline: true);
+    expect(display.id, 'uploaded');
+    expect(display.title, 'Edited offline');
+    expect(display.sourceUri, local.sourceUri);
+  });
+
   test('different sizes or names stay separate rows', () {
     final entries = mergeLibrary(
       [

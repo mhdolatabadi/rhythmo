@@ -1143,6 +1143,7 @@ class _LibraryScreenState extends State<LibraryScreen>
             mergeLibrary(widget.library.tracks, widget.localAudio.tracks,
                 deviceLinks: widget.localAudio.deviceLinks),
             now: DateTime.now(),
+            offline: OfflinePlaybackScope.maybeOf(context)?.offline ?? false,
           );
           if (tracks.isNotEmpty) {
             return RefreshIndicator(

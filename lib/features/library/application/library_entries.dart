@@ -116,12 +116,13 @@ List<Track> recentlyAddedToDevice(
   List<LibraryEntry> entries, {
   required DateTime now,
   Duration window = const Duration(days: 30),
+  bool offline = false,
 }) {
   final since = now.subtract(window);
   final recent = [
     for (final entry in entries)
       if (entry.local?.addedAt case final at? when at.isAfter(since))
-        (at, entry.track),
+        (at, entry.trackForDisplay(offline: offline)),
   ];
   recent.sort((a, b) => b.$1.compareTo(a.$1));
   return [for (final (_, track) in recent) track];
