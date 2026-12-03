@@ -76,6 +76,7 @@ flutter {
 }
 
 dependencies {
+    implementation("com.github.cafebazaar:bazaarUpdater:1.2.0")
     implementation("net.jthink:jaudiotagger:3.0.1")
     testImplementation("junit:junit:4.13.2")
 }

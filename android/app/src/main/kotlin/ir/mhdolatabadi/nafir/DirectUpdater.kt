@@ -22,6 +22,8 @@ class DirectUpdateFileProvider : FileProvider()
 /** The separately distributed APK is the only build with the installer provider. */
 internal class DirectUpdater(private val activity: Activity) {
     private val authority = "${activity.packageName}.updates"
+    val enabled: Boolean
+        get() = activity.packageManager.resolveContentProvider(authority, 0) != null
     private val executor = Executors.newSingleThreadExecutor()
     private val preferences = activity.getSharedPreferences("direct_updates", Activity.MODE_PRIVATE)
     private var active = false
@@ -41,7 +43,7 @@ internal class DirectUpdater(private val activity: Activity) {
             offer(it)
             return
         }
-        if (checked || activity.packageManager.resolveContentProvider(authority, 0) == null) return
+        if (checked || !enabled) return
         checked = true
         executor.execute {
             val installed = activity.packageManager.getPackageInfo(activity.packageName, 0)

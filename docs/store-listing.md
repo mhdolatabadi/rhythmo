@@ -164,6 +164,15 @@ The script tests exercise automatic publication, refusals, exact SHA dispatch,
 publication failure propagation and keeping secrets out of output. They do not
 call the real Bazaar API, so verify the first real submission in Pishkhan.
 
+## In-app updates from Cafe Bazaar
+
+When Android identifies Bazaar as the installer, rhythmo can offer the newest
+version Bazaar has published to that device. The prompt uses the official
+[BazaarUpdater SDK](https://github.com/cafebazaar/BazaarUpdater) to start the
+store update or finish a package Bazaar already downloaded. The store APK
+keeps the existing app ID and release signature. Validate an update on a
+Bazaar-installed build once a newer version is available in its listing.
+
 ## Direct Android distribution
 
 A release built from a revision with direct updates publishes

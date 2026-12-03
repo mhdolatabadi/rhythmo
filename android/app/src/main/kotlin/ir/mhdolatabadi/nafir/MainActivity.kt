@@ -30,19 +30,22 @@ import java.io.IOException
 // so music keeps playing and responds to media controls with the app closed.
 class MainActivity : AudioServiceActivity() {
     private val directUpdater by lazy { DirectUpdater(this) }
+    private val bazaarUpdater by lazy { BazaarAppUpdater(this) }
 
     override fun onResume() {
         super.onResume()
-        directUpdater.resume()
+        if (directUpdater.enabled) directUpdater.resume() else bazaarUpdater.resume()
     }
 
     override fun onPause() {
         directUpdater.pause()
+        bazaarUpdater.pause()
         super.onPause()
     }
 
     override fun onDestroy() {
         directUpdater.close()
+        bazaarUpdater.close()
         super.onDestroy()
     }
 
