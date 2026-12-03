@@ -1,173 +1,67 @@
 import 'package:rhythmo/features/library/data/track_artwork.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:rhythmo/core/persian_digits.dart';
 import 'package:rhythmo/core/design/design.dart';
+import 'package:rhythmo/core/persian_digits.dart';
 import 'package:rhythmo/core/widgets/rhythmo_icons.dart';
 import 'package:rhythmo/features/library/data/track.dart';
 import 'package:rhythmo/features/player/application/player_controller.dart';
 import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 
-/// Responsive now-playing surface with track identity, playback controls,
-/// and progress: a slim glass bar whose only bright control is the white
-/// play button.
-class MiniPlayer extends StatefulWidget {
+/// The same compact now-playing bar on Android and the web.
+class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key, required this.player, this.showVolume});
 
   final PlayerController player;
 
-  /// Whether the wide bar has a volume control; by default only in a
-  /// browser, since phones and tablets have volume keys.
+  /// Volume remains available on wide browsers and can be overridden.
   final bool? showVolume;
 
   @override
-  State<MiniPlayer> createState() => _MiniPlayerState();
-}
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: player,
+        builder: (context, _) {
+          final track = player.track;
+          if (track == null) return const SizedBox.shrink();
 
-class _MiniPlayerState extends State<MiniPlayer> {
-  double? _dragMs;
-
-  static String _format(Duration value) => formatPlaybackTime(value);
-
-  void _openNowPlaying() => openNowPlaying(context, widget.player);
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.player,
-      builder: (context, _) {
-        final player = widget.player;
-        final track = player.track;
-        if (track == null) return const SizedBox.shrink();
-
-        final status = player.status;
-        final durationMs = player.duration?.inMilliseconds ?? 0;
-        final positionMs =
-            player.position.inMilliseconds.clamp(0, durationMs).toDouble();
-        final busy =
-            status == PlayerStatus.loading || status == PlayerStatus.buffering;
-        final playing =
-            status == PlayerStatus.playing || status == PlayerStatus.buffering;
-
-        // A flat bar across the whole width, flush above the dock: no
-        // floating card and no glass.
-        return ColoredBox(
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
-              child: SafeArea(
-                top: false,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final compact = constraints.maxWidth < 620;
-                    final showVolume =
-                        widget.showVolume ?? (kIsWeb && !compact);
-                    final summary = _TrackSummary(
+          final status = player.status;
+          final duration = player.duration?.inMilliseconds ?? 0;
+          final progress = duration > 0
+              ? (player.position.inMilliseconds / duration)
+                  .clamp(0.0, 1.0)
+                  .toDouble()
+              : null;
+          return ColoredBox(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 960),
+                child: SafeArea(
+                  top: false,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => _CompactMiniPlayer(
                       track: track,
                       status: status,
-                      onTap: _openNowPlaying,
-                      needsTap: player.needsTap,
-                    );
-                    final controls = _PlaybackControls(
                       player: player,
-                      status: status,
-                      busy: busy,
-                      playing: playing,
-                    );
-
-                    if (compact) {
-                      return _CompactMiniPlayer(
-                        track: track,
-                        status: status,
-                        player: player,
-                        busy: busy,
-                        playing: playing,
-                        progress: durationMs > 0
-                            ? (positionMs / durationMs).clamp(0.0, 1.0)
-                            : null,
-                        onOpen: _openNowPlaying,
-                      );
-                    }
-
-                    return Padding(
-                      padding:
-                          const EdgeInsetsDirectional.fromSTEB(20, 10, 20, 8),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(child: summary),
-                              const SizedBox(width: 24),
-                              controls,
-                              // Phones and tablets have volume keys; a
-                              // desktop browser only has the system's.
-                              if (showVolume) ...[
-                                const SizedBox(width: 16),
-                                VolumeControl(player: player),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Row(
-                              children: [
-                                _TimeLabel(_format(player.position)),
-                                Expanded(
-                                  child: Slider(
-                                    value: _dragMs ?? positionMs,
-                                    max: durationMs > 0
-                                        ? durationMs.toDouble()
-                                        : 1,
-                                    semanticFormatterCallback: (value) =>
-                                        _format(
-                                      Duration(milliseconds: value.round()),
-                                    ),
-                                    onChanged: durationMs > 0
-                                        ? (value) =>
-                                            setState(() => _dragMs = value)
-                                        : null,
-                                    onChangeEnd: durationMs > 0
-                                        ? (value) {
-                                            setState(() => _dragMs = null);
-                                            player.seek(
-                                              Duration(
-                                                milliseconds: value.round(),
-                                              ),
-                                            );
-                                          }
-                                        : null,
-                                  ),
-                                ),
-                                _TimeLabel(
-                                  _format(player.duration ?? Duration.zero),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                      busy: status == PlayerStatus.loading ||
+                          status == PlayerStatus.buffering,
+                      playing: status == PlayerStatus.playing ||
+                          status == PlayerStatus.buffering,
+                      progress: progress,
+                      showVolume:
+                          constraints.maxWidth >= 620 && (showVolume ?? kIsWeb),
+                      onOpen: () => openNowPlaying(context, player),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-      },
-    );
-  }
+          );
+        },
+      );
 }
-
-/// White on the dark glass, as on the now-playing screen.
-ButtonStyle miniPlayButtonStyle(ColorScheme colors) => IconButton.styleFrom(
-      backgroundColor: colors.onSurface,
-      foregroundColor: colors.surface,
-    );
 
 class _CompactMiniPlayer extends StatelessWidget {
   const _CompactMiniPlayer({
@@ -177,6 +71,7 @@ class _CompactMiniPlayer extends StatelessWidget {
     required this.busy,
     required this.playing,
     required this.progress,
+    required this.showVolume,
     required this.onOpen,
   });
 
@@ -186,6 +81,7 @@ class _CompactMiniPlayer extends StatelessWidget {
   final bool busy;
   final bool playing;
   final double? progress;
+  final bool showVolume;
   final VoidCallback onOpen;
 
   @override
@@ -222,7 +118,8 @@ class _CompactMiniPlayer extends StatelessWidget {
                   ),
                 ),
               ),
-              // One control: skipping lives on the now-playing screen.
+              if (showVolume) VolumeControl(player: player),
+              // Skipping and seeking are available on the now-playing screen.
               if (busy)
                 const SizedBox.square(
                   dimension: 48,
@@ -269,38 +166,6 @@ class _CompactMiniPlayer extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _TrackSummary extends StatelessWidget {
-  const _TrackSummary({
-    required this.track,
-    required this.status,
-    required this.onTap,
-    this.needsTap = false,
-  });
-
-  final Track track;
-  final PlayerStatus status;
-  final VoidCallback onTap;
-  final bool needsTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: RhythmoRadii.control,
-      onTap: onTap,
-      child: Row(
-        children: [
-          _MiniArtwork(track: track, status: status, size: 44),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _MiniTrackText(
-                track: track, status: status, needsTap: needsTap),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -392,96 +257,6 @@ class _MiniTrackText extends StatelessWidget {
               ),
         ),
       ],
-    );
-  }
-}
-
-class _PlaybackControls extends StatelessWidget {
-  const _PlaybackControls({
-    required this.player,
-    required this.status,
-    required this.busy,
-    required this.playing,
-  });
-
-  final PlayerController player;
-  final PlayerStatus status;
-  final bool busy;
-  final bool playing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ShuffleToggle(player: player),
-          IconButton(
-            tooltip: 'قبلی',
-            onPressed: player.previous,
-            icon: const Icon(RhythmoIcons.skipBackFill),
-          ),
-          const SizedBox(width: 4),
-          if (busy)
-            Semantics(
-              label: 'در حال آماده‌سازی پخش',
-              child: const SizedBox.square(
-                dimension: 48,
-                child: Padding(
-                  padding: EdgeInsets.all(12),
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
-                ),
-              ),
-            )
-          else
-            IconButton.filled(
-              tooltip: status == PlayerStatus.error
-                  ? 'تلاش دوباره'
-                  : playing
-                      ? 'توقف'
-                      : 'پخش',
-              iconSize: 28,
-              style: miniPlayButtonStyle(Theme.of(context).colorScheme),
-              onPressed: player.toggle,
-              icon: Icon(
-                status == PlayerStatus.error
-                    ? RhythmoIcons.arrowsClockwise
-                    : playing
-                        ? RhythmoIcons.pauseFill
-                        : RhythmoIcons.playFill,
-              ),
-            ),
-          const SizedBox(width: 4),
-          IconButton(
-            tooltip: 'بعدی',
-            onPressed: player.next,
-            icon: const Icon(RhythmoIcons.skipForwardFill),
-          ),
-          RepeatToggle(player: player),
-        ],
-      ),
-    );
-  }
-}
-
-class _TimeLabel extends StatelessWidget {
-  const _TimeLabel(this.value);
-
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 38,
-      child: Text(
-        value,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-      ),
     );
   }
 }
