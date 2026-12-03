@@ -228,7 +228,7 @@ void main() {
             hasSelectedState: true,
             hasTapAction: true));
     // Spread across the whole width, in reading order.
-    expect(tester.getCenter(find.byTooltip('خانه')).dx, greaterThan(270));
+    expect(tester.getCenter(find.byTooltip('موسیقی من')).dx, greaterThan(270));
     expect(tester.getCenter(find.byTooltip('پسندیده‌ها')).dx, lessThan(90));
     expect(tester.takeException(), isNull);
   });
@@ -255,7 +255,7 @@ void main() {
       ),
     ));
 
-    final first = tester.getRect(find.byTooltip('خانه'));
+    final first = tester.getRect(find.byTooltip('موسیقی من'));
     final last = tester.getRect(find.byTooltip('پسندیده‌ها'));
     final middle = (first.center.dx + last.center.dx) / 2;
     expect((middle - 700).abs(), lessThan(1));
