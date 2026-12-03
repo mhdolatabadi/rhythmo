@@ -1563,6 +1563,36 @@ void main() {
     expect(find.text('آهنگ به فهرست پخش اضافه شد.'), findsOneWidget);
   });
 
+  testWidgets('the wide library row keeps album and format out of the list',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tracks = FakeTracksApi(const [
+      Track(
+        id: 's1',
+        title: 'Track title',
+        artist: 'Track artist',
+        album: 'Track album',
+        fileName: 'track.mp3',
+        contentType: 'audio/mpeg',
+        sizeBytes: 1,
+      ),
+    ]);
+
+    await _pumpApp(
+      tester,
+      tokenStore: MemoryTokenStore('valid-token'),
+      tracks: tracks,
+    );
+
+    expect(find.text('Track title'), findsOneWidget);
+    expect(find.text('Track artist'), findsOneWidget);
+    expect(find.text('Track album'), findsNothing);
+    expect(find.text('MP3'), findsNothing);
+    expect(find.byTooltip('اقدامات آهنگ'), findsOneWidget);
+  });
+
   testWidgets('a failed list load offers a retry', (tester) async {
     final tracks = FakeTracksApi(const [
       Track(id: 's1', title: 'Song', contentType: 'audio/mpeg', sizeBytes: 1),
