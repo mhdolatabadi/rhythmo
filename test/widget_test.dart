@@ -17,6 +17,7 @@ import 'package:rhythmo/features/upload/data/upload_models.dart';
 import 'package:rhythmo/features/library/application/library_controller.dart'
     show importPollDelays;
 import 'package:rhythmo/features/player/presentation/mini_player.dart';
+import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 import 'package:rhythmo/features/playlists/presentation/popular_playlists_screen.dart';
 import 'package:rhythmo/features/store/data/store_catalog.dart' show StoreApi;
 import 'package:rhythmo/features/store/presentation/store_screen.dart';
@@ -1638,7 +1639,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('توقف'), findsOneWidget);
-    expect(find.text('۳:۰۰'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(MiniPlayer),
+            matching: find.byType(LinearProgressIndicator)),
+        findsOneWidget);
     expect(find.text('Song'), findsWidgets);
     // The playing row says so with an icon and in words, not color alone.
     expect(
@@ -1857,7 +1862,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('next, shuffle and repeat controls in the mini player', (
+  testWidgets('next, shuffle and repeat controls in Now Playing', (
     tester,
   ) async {
     await _pumpApp(
@@ -1873,15 +1878,15 @@ void main() {
     await tester.tap(find.text('First'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.descendant(
+        of: find.byType(MiniPlayer), matching: find.text('First')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('بعدی'));
     await tester.pumpAndSettle();
-    // Now in both the list and the mini player, and selected in the list.
-    expect(find.text('Second'), findsNWidgets(2));
     expect(
-        tester
-            .widget<ListTile>(find.widgetWithText(ListTile, 'Second'))
-            .selected,
-        isTrue);
+        find.descendant(
+            of: find.byType(NowPlayingScreen), matching: find.text('Second')),
+        findsWidgets);
 
     await tester.tap(find.byTooltip('تکرار: خاموش'));
     await tester.pumpAndSettle();
@@ -1911,7 +1916,14 @@ void main() {
     await tester.tap(find.text('Song'));
     await tester.pumpAndSettle();
 
-    double x(String tooltip) => tester.getCenter(find.byTooltip(tooltip)).dx;
+    await tester.tap(find.descendant(
+        of: find.byType(MiniPlayer), matching: find.text('Song')));
+    await tester.pumpAndSettle();
+    double x(String tooltip) => tester
+        .getCenter(find.descendant(
+            of: find.byType(NowPlayingScreen),
+            matching: find.byTooltip(tooltip)))
+        .dx;
     expect(x('قبلی'), lessThan(x('توقف')));
     expect(x('توقف'), lessThan(x('بعدی')));
     expect(tester.getCenter(find.text('۰:۰۰')).dx,
