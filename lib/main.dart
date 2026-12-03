@@ -343,6 +343,7 @@ class _RhythmoAppState extends State<RhythmoApp> {
           uploads: _uploads,
           uploadSource:
               widget.localAudioUpload ?? createLocalAudioUploadSource(),
+          onLinked: _localAudio.rememberCloudCopy,
           onUploaded: () async {
             await _library?.load();
           },

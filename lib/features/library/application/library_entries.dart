@@ -45,14 +45,31 @@ class LibraryEntry {
 /// once. A device file is the server copy of a track when their sizes match
 /// exactly (uploads are never transcoded) and so does their filename, as the
 /// server stores it (original display name or legacy storage name), or title.
-List<LibraryEntry> mergeLibrary(List<Track> cloud, List<Track> local) {
+List<LibraryEntry> mergeLibrary(
+  List<Track> cloud,
+  List<Track> local, {
+  Map<String, String> deviceLinks = const {},
+}) {
+  final deviceByUri = {
+    for (final track in local)
+      if (track.sourceUri case final uri?) uri.toString(): track,
+  };
+  final localFor = <String, Track>{};
+  final matched = <Track>{};
+  // Reserve known copies first, in case another cloud track looks identical.
+  for (final track in cloud) {
+    final device = deviceByUri[deviceLinks[track.id]];
+    if (device != null && matched.add(device)) localFor[track.id] = device;
+  }
   final unmatched = <int, List<Track>>{};
   for (final track in cloud) {
-    unmatched.putIfAbsent(track.sizeBytes, () => []).add(track);
+    if (!localFor.containsKey(track.id)) {
+      unmatched.putIfAbsent(track.sizeBytes, () => []).add(track);
+    }
   }
-  final localFor = <String, Track>{};
   final deviceOnly = <Track>[];
   for (final device in local) {
+    if (matched.contains(device)) continue;
     final candidates = unmatched[device.sizeBytes];
     final match = candidates?.where((c) => _sameFile(c, device)).firstOrNull;
     if (match == null) {

@@ -541,6 +541,10 @@ class _LibraryScreenState extends State<LibraryScreen>
       }
       track = original;
     }
+    if (!track.id.startsWith('device:') && track.isLocal) {
+      await widget.localAudio.rememberCloudCopy(track, track.id);
+      if (!mounted) return;
+    }
     final saved = await showTrackMetadataEditor(
       context,
       track: track,
@@ -917,8 +921,9 @@ class _LibraryScreenState extends State<LibraryScreen>
       _devicePlaylists?.supported ?? false ? _importDevicePlaylists : null;
 
   List<Track> _unifiedTracks() => [
-        for (final entry
-            in mergeLibrary(widget.library.tracks, widget.localAudio.tracks))
+        for (final entry in mergeLibrary(
+            widget.library.tracks, widget.localAudio.tracks,
+            deviceLinks: widget.localAudio.deviceLinks))
           entry.track,
       ];
 
@@ -1121,7 +1126,8 @@ class _LibraryScreenState extends State<LibraryScreen>
         listenable: _libraryChanges,
         builder: (context, _) {
           final tracks = recentlyAddedToDevice(
-            mergeLibrary(widget.library.tracks, widget.localAudio.tracks),
+            mergeLibrary(widget.library.tracks, widget.localAudio.tracks,
+                deviceLinks: widget.localAudio.deviceLinks),
             now: DateTime.now(),
           );
           if (tracks.isNotEmpty) {

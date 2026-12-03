@@ -74,6 +74,8 @@ void main() {
     final controller = LocalAudioController(library,
         metadataStore: store, metadataWriter: FakeMetadataWriter());
     await controller.load();
+    await controller.rememberCloudCopy(local, 'cloud-42');
+    expect(controller.tracks.single.title, local.title);
     const draft = TrackMetadataDraft(
         fileName: 'new.mp3',
         title: 'عنوان جدید',
@@ -93,6 +95,7 @@ void main() {
         metadataStore: store, metadataWriter: FakeMetadataWriter());
     await restarted.load();
     final saved = restarted.tracks.single;
+    expect(restarted.deviceLinks, {'cloud-42': local.sourceUri.toString()});
     expect(TrackMetadataDraft.fromTrack(saved).sameAs(draft), isTrue);
     expect(saved.id, local.id);
     expect(saved.sourceUri, local.sourceUri);

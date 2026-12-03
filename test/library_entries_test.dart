@@ -68,6 +68,23 @@ void main() {
     expect(entries.single.location, TrackLocation.synced);
   });
 
+  test('a known copy survives retagging and wins over incidental matches', () {
+    final original = device(1, title: 'Original', fileName: 'before.mp3');
+    final edited =
+        cloud('uploaded', title: 'Edited', fileName: 'after.mp3', size: 130);
+    final entries = mergeLibrary(
+      [cloud('other', title: 'Original', fileName: 'before.mp3'), edited],
+      [original],
+      deviceLinks: {edited.id: original.sourceUri.toString()},
+    );
+
+    expect(entries, hasLength(2));
+    expect(entries.first.location, TrackLocation.server);
+    expect(entries.last.track.sourceUri, original.sourceUri);
+    expect(entries.last.track.id, edited.id);
+    expect(entries.last.track.title, 'Edited');
+  });
+
   test('different sizes or names stay separate rows', () {
     final entries = mergeLibrary(
       [

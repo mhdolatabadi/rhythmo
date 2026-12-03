@@ -24,6 +24,7 @@ import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 
 // Shares the Flutter engine with audio_service's background playback service,
@@ -464,8 +465,19 @@ class MainActivity : AudioServiceActivity() {
             Thread {
                 try {
                     // Probe without truncation before making any changes.
-                    contentResolver.openFileDescriptor(uri, "rw")?.use { }
-                        ?: throw IOException("Audio file could not be opened for writing.")
+                    try {
+                        contentResolver.openFileDescriptor(uri, "rw")?.use { }
+                            ?: throw IOException("Audio file could not be opened for writing.")
+                    } catch (error: FileNotFoundException) {
+                        // Some MediaStore providers report denied writes as
+                        // FileNotFoundException even though the URI is readable.
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !askUser) throw error
+                        val readable = runCatching {
+                            contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
+                        }.getOrDefault(false)
+                        if (!readable) throw error
+                        throw SecurityException("Audio write access requires consent.", error)
+                    }
                     val size = if (metadata["__recover"] == true) {
                         restoreMetadataBackup()
                         1L
@@ -549,8 +561,10 @@ class MainActivity : AudioServiceActivity() {
                 while (true) { val count = input.read(bytes); if (count < 0) break; actual.update(bytes, 0, count) }
             } ?: throw IOException("Audio could not be verified.")
             if (!expected.digest().contentEquals(actual.digest())) throw IOException("Audio write verification failed.")
-            val values = ContentValues().apply { put(MediaStore.Audio.Media.DISPLAY_NAME, fileName) }
-            if (contentResolver.update(uri, values, null, null) != 1) throw IOException("Audio rename failed.")
+            if (fileName != originalName) {
+                val values = ContentValues().apply { put(MediaStore.Audio.Media.DISPLAY_NAME, fileName) }
+                if (contentResolver.update(uri, values, null, null) != 1) throw IOException("Audio rename failed.")
+            }
             val path = runCatching {
                 contentResolver.query(uri, arrayOf(MediaStore.Audio.Media.DATA), null, null, null)
                     ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
