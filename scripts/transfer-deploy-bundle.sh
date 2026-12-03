@@ -43,7 +43,35 @@ upload() {
   done
   return 1
 }
-upload "$bundle/images.tar.gz" images.tar.gz
+upload_archive() {
+  local source="$bundle/images.tar.gz" partial="$staging/images.tar.gz.part"
+  local command offset attempt
+  for attempt in 1 2 3; do
+    # Lock the partial file while checking its size so a previous SSH
+    # process cannot still be writing when we choose the resume point.
+    printf -v command 'umask 077; flock -w 15 %q stat -c %%s -- %q' "$partial" "$partial"
+    if offset="$(timeout 60 ssh "${ssh_args[@]}" "$command" </dev/null)"; then
+      if [[ ! "$offset" =~ ^(0|[1-9][0-9]{0,11})$ ]] || (( offset > archive_bytes )); then
+        echo 'Invalid staged archive size.' >&2
+        return 1
+      fi
+      echo "Uploading image archive from byte $offset of $archive_bytes (attempt $attempt/3)."
+      printf -v command 'flock -w 15 %q bash -c %q bash %q %q %q' "$partial" \
+        '[[ $(stat -c %s -- "$1") == "$2" ]] && cat >> "$1" && [[ $(stat -c %s -- "$1") == "$3" ]]' \
+        "$partial" "$offset" "$archive_bytes"
+      if dd if="$source" bs=1M iflag=skip_bytes skip="$offset" status=none |
+          timeout 1200 ssh "${ssh_args[@]}" "$command"; then
+        printf -v command 'mv -- %q %q' "$partial" "$staging/images.tar.gz"
+        timeout 60 ssh "${ssh_args[@]}" "$command" </dev/null
+        return
+      fi
+    fi
+    echo "Bundle archive upload failed (attempt $attempt/3)." >&2
+    if (( attempt < 3 )); then sleep $((attempt * 10)); fi
+  done
+  return 1
+}
+upload_archive
 upload "$bundle/contract.json" contract.json
 upload "$root/scripts/deploy_image_bundle.py" verifier.py
 # Do not automatically retry an uncertain rollout after an SSH disconnect.

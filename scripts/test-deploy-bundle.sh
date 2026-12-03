@@ -12,6 +12,7 @@ staging="$stage_root/rhythmo-deploy-$revision-$$-1"
 trap 'rm -rf "$tmp"; rm -rf "$staging"' EXIT
 mkdir -p "$tmp/bin" "$tmp/bundle" "$tmp/checkout/deploy" "$tmp/checkout/scripts"
 export MOCK_LOG="$tmp/commands.log" MOCK_REVISION="$revision" MOCK_TREE="$tree"
+export MOCK_STAGE_ROOT="$stage_root"
 export MOCK_DOCKER_ROOT="$tmp/docker"
 mkdir -p "$MOCK_DOCKER_ROOT"
 
@@ -115,12 +116,23 @@ cat > "$tmp/bin/ssh" <<'MOCK'
 #!/usr/bin/env bash
 set -euo pipefail
 printf 'ssh %s\n' "$*" >> "$MOCK_LOG"
-# Consume every upload, including failed ones, as a remote socket would.
-cat >/dev/null
-case "$*" in
-  *'bash -s -- preflight '*) exit "${MOCK_SSH_PREFLIGHT_FAIL:-0}" ;;
-  *'cat > '*) exit "${MOCK_UPLOAD_FAIL:-0}" ;;
+command="${!#}"
+command="${command//\/var\/tmp\/rhythmo-deploy-/$MOCK_STAGE_ROOT\/rhythmo-deploy-}"
+case "$command" in
+  'bash -s -- preflight '*) [[ "${MOCK_SSH_PREFLIGHT_FAIL:-0}" == 0 ]] || exit 1 ;;
+  flock*' bash -c '*)
+    if [[ "${MOCK_UPLOAD_FAIL:-0}" == 1 ]]; then
+      cat >/dev/null
+      exit 124
+    fi
+    if [[ "${MOCK_INTERRUPTED_UPLOAD:-0}" == 1 && ! -f "$MOCK_LOG.interrupted" ]]; then
+      touch "$MOCK_LOG.interrupted"
+      head -c 11 | bash -c "$command"
+      exit 124
+    fi
+    ;;
 esac
+exec bash -c "$command"
 MOCK
 chmod +x "$tmp/bin/"*
 export PATH="$tmp/bin:$PATH"
@@ -271,7 +283,7 @@ export DEPLOY_HOST=deploy.example.com DEPLOY_USER=deployer DEPLOY_PATH="$tmp/che
 export GITHUB_RUN_ID="$$" GITHUB_RUN_ATTEMPT=1
 reset_log
 expect_failure env MOCK_UPLOAD_FAIL=1 bash scripts/transfer-deploy-bundle.sh "$tmp/bundle" "$revision" "$tree"
-[[ "$(grep -c 'cat > ' "$MOCK_LOG")" == 3 ]] || fail 'Upload retry count is not bounded to three.'
+[[ "$(grep -c 'flock .*bash -c' "$MOCK_LOG")" == 3 ]] || fail 'Upload retry count is not bounded to three.'
 [[ "$(grep -cx 'timeout 1200' "$MOCK_LOG")" == 3 ]] || fail 'Every upload attempt needs a timeout.'
 assert_absent 'bash -s -- deploy '
 assert_present 'bash -s -- cleanup '
@@ -280,11 +292,13 @@ assert_present 'StrictHostKeyChecking=yes.*BatchMode=yes.*ConnectTimeout=20'
 
 reset_log
 expect_failure env MOCK_SSH_PREFLIGHT_FAIL=1 bash scripts/transfer-deploy-bundle.sh "$tmp/bundle" "$revision" "$tree"
-assert_absent 'cat > |bash -s -- deploy '
+assert_absent 'flock |cat > |bash -s -- deploy '
 
-# Transfer success sends all three complete files before the one rollout call.
+# A disconnected upload retains its prefix and sends only the missing bytes.
+# The real receiver validates the reconstructed archive before rollout.
 reset_log
-bash scripts/transfer-deploy-bundle.sh "$tmp/bundle" "$revision" "$tree"
+MOCK_INTERRUPTED_UPLOAD=1 bash scripts/transfer-deploy-bundle.sh "$tmp/bundle" "$revision" "$tree" > "$tmp/output.log"
+grep -q "Uploading image archive from byte 11 of $archive_bytes (attempt 2/3)." "$tmp/output.log"
 python3 - "$MOCK_LOG" <<'PY'
 from pathlib import Path
 import sys
@@ -292,7 +306,9 @@ lines = Path(sys.argv[1]).read_text().splitlines()
 deploy = [i for i, line in enumerate(lines) if 'bash -s -- deploy ' in line]
 assert len(deploy) == 1
 assert "/var/tmp/rhythmo-deploy-" in lines[deploy[0]]
-for name in ('images.tar.gz', 'contract.json', 'verifier.py'):
+assert sum('flock ' in line and 'bash -c' in line for line in lines[:deploy[0]]) == 2
+assert any('mv -- ' in line and 'images.tar.gz.part' in line for line in lines[:deploy[0]])
+for name in ('contract.json', 'verifier.py'):
     uploads = [i for i, line in enumerate(lines) if 'cat > ' in line and name + '.part' in line]
     assert len(uploads) == 1 and uploads[0] < deploy[0]
 assert any('bash -s -- cleanup ' in line for line in lines[deploy[0] + 1:])
