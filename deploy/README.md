@@ -77,7 +77,7 @@ The server also needs Python 3, gzip, and GNU timeout. It must have room for
 the archive plus twice the reported image sizes and 256 MiB of headroom; no
 space is reclaimed automatically. Temporary transfer files are removed on exit
 when SSH is reachable; after a hard disconnect, inspect the attempt-specific
-`/tmp/rhythmo-deploy-<sha>-<run>-<attempt>` directory before deleting its files.
+`/var/tmp/rhythmo-deploy-<sha>-<run>-<attempt>` directory before deleting its files.
 
 The runner transfers this bundle over SSH using the existing deployment key
 and verified host fingerprint. Connections and retries have explicit time

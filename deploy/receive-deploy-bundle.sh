@@ -5,7 +5,7 @@ set -euo pipefail
 phase="$1" checkout="$2" revision="$3" tree="$4" staging="$5" archive_bytes="$6" image_bytes="$7"
 [[ "$phase" == preflight || "$phase" == deploy || "$phase" == cleanup ]] || exit 2
 [[ "$revision" =~ ^[0-9a-f]{40}$ && "$tree" =~ ^[0-9a-f]{40}$ ]] || exit 2
-[[ "$staging" =~ ^/tmp/rhythmo-deploy-${revision}-[0-9]+-[0-9]+$ ]] || exit 2
+[[ "$staging" =~ ^/(var/)?tmp/rhythmo-deploy-${revision}-[0-9]+-[0-9]+$ ]] || exit 2
 [[ "$checkout" == /* && "$archive_bytes" =~ ^[1-9][0-9]{0,11}$ && "$image_bytes" =~ ^[1-9][0-9]{0,11}$ ]] || exit 2
 [[ ! -L "$staging" ]] || exit 2
 
@@ -37,7 +37,7 @@ if [[ "$phase" == preflight ]]; then
   [[ "$(git rev-parse "$revision:server/transcriber")" == "$tree" ]]
   docker_root="$(docker info --format '{{.DockerRootDir}}')"
   filesystem() { df -Pk "$1" | awk 'END {print $1, $4}'; }
-  read -r temp_fs temp_kib < <(filesystem /tmp)
+  read -r temp_fs temp_kib < <(filesystem "${staging%/*}")
   read -r docker_fs docker_kib < <(filesystem "$docker_root")
   [[ "$temp_kib" =~ ^[0-9]+$ && "$docker_kib" =~ ^[0-9]+$ ]] || exit 1
   reserve=$((256 * 1024 * 1024))

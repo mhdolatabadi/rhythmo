@@ -6,7 +6,9 @@ root="$PWD"
 tmp="$(mktemp -d)"
 revision=0123456789abcdef0123456789abcdef01234567
 tree=abcdef0123456789abcdef0123456789abcdef01
-staging="/tmp/rhythmo-deploy-$revision-$$-1"
+stage_root=/var/tmp
+[[ -w "$stage_root" ]] || stage_root=/tmp
+staging="$stage_root/rhythmo-deploy-$revision-$$-1"
 trap 'rm -rf "$tmp"; rm -rf "$staging"' EXIT
 mkdir -p "$tmp/bin" "$tmp/bundle" "$tmp/checkout/deploy" "$tmp/checkout/scripts"
 export MOCK_LOG="$tmp/commands.log" MOCK_REVISION="$revision" MOCK_TREE="$tree"
@@ -89,7 +91,7 @@ cat > "$tmp/bin/df" <<'MOCK'
 #!/usr/bin/env bash
 printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
 case "$2" in
-  /tmp) printf 'mock 999999999 1 %s 1%% /\n' "${MOCK_TEMP_KIB:-${MOCK_FREE_KIB:-999999998}}" ;;
+  /tmp|/var/tmp) printf 'mock 999999999 1 %s 1%% /\n' "${MOCK_TEMP_KIB:-${MOCK_FREE_KIB:-999999998}}" ;;
   *) printf '%s 999999999 1 %s 1%% /\n' "${MOCK_DOCKER_FS:-mock}" "${MOCK_DOCKER_KIB:-${MOCK_FREE_KIB:-999999998}}" ;;
 esac
 MOCK
@@ -193,7 +195,7 @@ receive preflight
 [[ -d "$staging" ]] || fail 'Successful preflight did not create staging.'
 clear_stage
 
-# Charge the archive to the Docker filesystem only when it shares /tmp.
+# Charge the archive to the Docker filesystem only when it shares /var/tmp.
 preflight=(bash deploy/receive-deploy-bundle.sh preflight "$tmp/checkout" "$revision" "$tree" "$staging" 1048576 300)
 expect_failure env MOCK_TEMP_KIB=270000 MOCK_DOCKER_KIB=262145 "${preflight[@]}"
 grep -Fq 'Docker: 268436480 bytes free, 269484632 required' "$tmp/output.log"
@@ -289,6 +291,7 @@ import sys
 lines = Path(sys.argv[1]).read_text().splitlines()
 deploy = [i for i, line in enumerate(lines) if 'bash -s -- deploy ' in line]
 assert len(deploy) == 1
+assert "/var/tmp/rhythmo-deploy-" in lines[deploy[0]]
 for name in ('images.tar.gz', 'contract.json', 'verifier.py'):
     uploads = [i for i, line in enumerate(lines) if 'cat > ' in line and name + '.part' in line]
     assert len(uploads) == 1 and uploads[0] < deploy[0]
