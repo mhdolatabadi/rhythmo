@@ -16,7 +16,7 @@ c = json.load(open(sys.argv[1]))
 print(c['archive_bytes'], c['image_bytes'])
 PY
 )
-staging="/tmp/rhythmo-deploy-$revision-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+staging="/var/tmp/rhythmo-deploy-$revision-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 ssh_args=(-i "$HOME/.ssh/id_deploy" -o StrictHostKeyChecking=yes -o BatchMode=yes
   -o IdentitiesOnly=yes -o ConnectTimeout=20 -o ServerAliveInterval=15
   -o ServerAliveCountMax=12 -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST")
