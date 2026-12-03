@@ -1639,7 +1639,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('توقف'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(MiniPlayer),
+            matching: find.byType(LinearProgressIndicator)),
+        findsOneWidget);
     expect(find.text('Song'), findsWidgets);
     // The playing row says so with an icon and in words, not color alone.
     expect(
