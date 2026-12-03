@@ -531,6 +531,20 @@ class _LibraryScreenState extends State<LibraryScreen>
   }
 
   Future<void> _editTrackMetadata(Track track) async {
+    Track? synced;
+    if (!track.id.startsWith('device:') && track.isLocal) {
+      await widget.localAudio.rememberCloudCopy(track, track.id);
+      if (!mounted) return;
+      if (OfflinePlaybackScope.maybeOf(context)?.offline ?? false) {
+        final device = widget.localAudio.tracks
+            .where((copy) => copy.sourceUri == track.sourceUri)
+            .firstOrNull;
+        if (device != null) {
+          synced = track;
+          track = device;
+        }
+      }
+    }
     if (track.id.startsWith('device:')) {
       final original = await widget.localAudio.metadataForEditing(track);
       if (!mounted) return;
@@ -566,10 +580,13 @@ class _LibraryScreenState extends State<LibraryScreen>
       pickCover: pickCoverImage,
     );
     if (saved == null) return;
-    // The library already shows the saved copy; bring the player queue and
-    // loaded playlists up to date too.
-    widget.player.updateTrack(saved);
-    widget.playlists?.updateTrack(saved);
+    if (synced case final cloud?) {
+      widget.player.updateTrack(LibraryEntry(cloud: cloud, local: saved)
+          .trackForDisplay(offline: true));
+    } else {
+      widget.player.updateTrack(saved);
+      widget.playlists?.updateTrack(saved);
+    }
     if (!mounted) return;
     final message = saved.id.startsWith('device:')
         ? 'اطلاعات در فایل «${saved.fileName}» ذخیره شد.'
@@ -917,9 +934,11 @@ class _LibraryScreenState extends State<LibraryScreen>
       _devicePlaylists?.supported ?? false ? _importDevicePlaylists : null;
 
   List<Track> _unifiedTracks() => [
-        for (final entry
-            in mergeLibrary(widget.library.tracks, widget.localAudio.tracks))
-          entry.track,
+        for (final entry in mergeLibrary(
+            widget.library.tracks, widget.localAudio.tracks,
+            deviceLinks: widget.localAudio.deviceLinks))
+          entry.trackForDisplay(
+              offline: OfflinePlaybackScope.maybeOf(context)?.offline ?? false),
       ];
 
   /// Search is a global header action; the dock keeps only primary places.
@@ -1121,8 +1140,10 @@ class _LibraryScreenState extends State<LibraryScreen>
         listenable: _libraryChanges,
         builder: (context, _) {
           final tracks = recentlyAddedToDevice(
-            mergeLibrary(widget.library.tracks, widget.localAudio.tracks),
+            mergeLibrary(widget.library.tracks, widget.localAudio.tracks,
+                deviceLinks: widget.localAudio.deviceLinks),
             now: DateTime.now(),
+            offline: OfflinePlaybackScope.maybeOf(context)?.offline ?? false,
           );
           if (tracks.isNotEmpty) {
             return RefreshIndicator(
