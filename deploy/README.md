@@ -550,6 +550,29 @@ Record the model revisions and hardware alongside results. Unit tests verify
 the configuration and scoring. Recognition quality requires measured results on
 the target recordings before changing the production model.
 
+For recording-specific comparisons, make a local JSON reference with
+`artist`, `performance`, `source`, `audio_sha256`, and `lines`. Identify
+the exact performance and source by listening to that recording. Get its
+fingerprint with `sha256sum /local/recording.m4a`. Each line contains
+`start_seconds` and `text`. Include the introduction and every repetition at
+its own time. Use JSON `null` for text that cannot be confidently reviewed.
+
+```bash
+python server/transcriber/evaluate.py /local/recording.m4a /local/reviewed.json \
+  --reviewed --candidate /local/corrected.json \
+  --model /local/models/large-v3-turbo --model /local/models/large-v3
+```
+
+The corrected file uses the same schema. Both files must have the SHA-256
+of the input recording, even when two performances share an artist and
+title. The fingerprint verifies the bytes and the reviewer verifies the
+provenance and alignment. The tool reports timing error on unique exact
+line matches in recording order and includes matched and eligible line
+counts. Repetitions still count toward text error. Full-text WER and CER are
+unavailable when the reference has uncertain lines. Record the results on
+reviewed Persian, Iraqi Arabic, and speech recordings along with model
+revisions and machine specs before comparing production candidates.
+
 It is on by default unless `TRANSCRIPTION_DISABLED=true` is set in `.env`.
 Automated deployments stage the immutable transcriber image with the release
 bundle, then enable the `transcription` Compose profile and start it when the
