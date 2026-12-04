@@ -63,11 +63,12 @@ class LyricsController extends ChangeNotifier with QuietAfterDispose {
       track.viaPlaylist == null;
 
   Future<Map<String, dynamic>?> extraction(Track track,
-      {bool start = false}) async {
+      {bool start = false, String? language, bool regenerate = false}) async {
     if (!canExtract(track)) return null;
     try {
       return await (_api as TranscriptionApi)
-          .transcription(_token()!, track.id, start: start);
+          .transcription(_token()!, track.id,
+              start: start, language: language, regenerate: regenerate);
     } on ApiException catch (error) {
       if (!start && error.code == 'transcription_disabled') return null;
       rethrow;

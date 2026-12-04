@@ -328,7 +328,7 @@ abstract interface class BotChannelsApi {
 /// LRCLIB itself.
 abstract interface class TranscriptionApi {
   Future<Map<String, dynamic>> transcription(String token, String trackId,
-      {bool start = false});
+      {bool start = false, String? language, bool regenerate = false});
 }
 
 abstract interface class LyricsApi {
@@ -1507,10 +1507,16 @@ class ApiClient
 
   @override
   Future<Map<String, dynamic>> transcription(String token, String trackId,
-          {bool start = false}) =>
-      _send(start ? 'POST' : 'GET',
-          '/api/v1/tracks/${Uri.encodeComponent(trackId)}/transcription',
-          token: token);
+      {bool start = false, String? language, bool regenerate = false}) {
+    final path = '/api/v1/tracks/${Uri.encodeComponent(trackId)}/transcription';
+    final options = Uri(queryParameters: {
+      if (language != null) 'language': language,
+      if (regenerate) 'regenerate': 'true',
+    });
+    return _send(start ? 'POST' : 'GET',
+        start && options.query.isNotEmpty ? '$path?${options.query}' : path,
+        token: token);
+  }
 
   @override
   Future<TrackLyrics> trackLyrics(String? token, Track track,

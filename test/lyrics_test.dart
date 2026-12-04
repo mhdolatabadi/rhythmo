@@ -44,15 +44,19 @@ class FakeLyricsApi implements LyricsApi, TranscriptionApi {
 
   Map<String, dynamic>? extractionAnswer;
   int extractionStarts = 0;
+  String? extractionLanguage;
+  bool regenerating = false;
   @override
   Future<Map<String, dynamic>> transcription(String token, String trackId,
-      {bool start = false}) async {
+      {bool start = false, String? language, bool regenerate = false}) async {
     if (extractionAnswer == null) {
       throw const ApiException('disabled', code: 'transcription_disabled');
     }
     if (start) {
       extractionStarts++;
-      extractionAnswer = {'state': 'queued'};
+      extractionLanguage = language;
+      regenerating = regenerate;
+      extractionAnswer = {...extractionAnswer!, 'state': 'queued'};
     }
     return extractionAnswer!;
   }
@@ -332,7 +336,10 @@ void main() {
           greaterThanOrEqualTo(48));
       await tester.tap(button);
       await _advance(tester);
+      await tester.tap(find.text('فارسی'));
+      await _advance(tester);
       expect(api.extractionStarts, 1);
+      expect(api.extractionLanguage, 'fa');
       expect(find.text('در صف استخراج متن'), findsOneWidget);
       api.extractionAnswer = {
         'state': 'done',
@@ -346,6 +353,29 @@ void main() {
           find.text(
               'متن استخراج‌شده از صدا؛ ممکن است نیاز به اصلاح داشته باشد.'),
           findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Arabic regeneration keeps timed text until it succeeds',
+        (tester) async {
+      await open(tester, {}, extraction: {
+        'state': 'done',
+        'plain': 'متن قبلی',
+        'synced': '[00:01.00]متن قبلی',
+      });
+      await tester.tap(find.text('استخراج دوباره از صدا'));
+      await _advance(tester);
+      expect(find.text('تشخیص خودکار'), findsOneWidget);
+      await tester.tap(find.text('عربی'));
+      await _advance(tester);
+      expect(api.extractionLanguage, 'ar');
+      expect(api.regenerating, isTrue);
+      expect(find.text('متن قبلی'), findsOneWidget);
+      api.extractionAnswer = {...api.extractionAnswer!, 'state': 'failed'};
+      await tester.pump(const Duration(seconds: 15));
+      await _advance(tester);
+      expect(find.text('متن قبلی'), findsOneWidget);
+      expect(find.text('تلاش دوباره برای استخراج از صدا'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

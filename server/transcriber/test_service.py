@@ -54,9 +54,12 @@ class PrivateServiceTest(unittest.TestCase):
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            def call(method, path, token='', body=None):
+            def call(method, path, token='', body=None, language=None):
                 conn = HTTPConnection(*server.server_address, timeout=2)
-                conn.request(method, path, body=body, headers={'Authorization': token})
+                headers = {'Authorization': token}
+                if language is not None:
+                    headers['X-Transcription-Language'] = language
+                conn.request(method, path, body=body, headers=headers)
                 response = conn.getresponse()
                 status, data = response.status, response.read()
                 conn.close()
@@ -78,6 +81,15 @@ class PrivateServiceTest(unittest.TestCase):
                     self.assertEqual(model.assert_audio, b'audio')
                     self.assertEqual(model.language, language)
                     self.assertFalse(os.path.exists(model.path))
+            with patch.dict(os.environ, {'TRANSCRIPTION_LANGUAGE': 'fa'}):
+                self.assertEqual(call('POST', '/transcribe', 'Bearer ' + 'x' * 32,
+                                      b'audio', 'ar')[0], 200)
+                self.assertEqual(model.language, 'ar')
+                self.assertEqual(call('POST', '/transcribe', 'Bearer ' + 'x' * 32,
+                                      b'audio', 'auto')[0], 200)
+                self.assertIsNone(model.language)
+                self.assertEqual(call('POST', '/transcribe', 'Bearer ' + 'x' * 32,
+                                      b'audio', 'invalid')[0], 400)
         finally:
             server.shutdown()
             server.server_close()
