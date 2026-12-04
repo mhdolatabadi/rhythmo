@@ -206,7 +206,6 @@ class _StoreScreenState extends State<StoreScreen>
   Widget build(BuildContext context) {
     final controller = widget.controller;
     return Scaffold(
-      extendBody: true,
       appBar: AppBar(
         title: const Text('گنجینه'),
         actions: [
@@ -440,7 +439,6 @@ class _StoreSongsScreenState extends State<StoreSongsScreen> {
   Widget build(BuildContext context) {
     final subtitle = widget.subtitle;
     return Scaffold(
-      extendBody: true,
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

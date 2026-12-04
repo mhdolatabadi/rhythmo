@@ -31,7 +31,9 @@ class MiniPlayer extends StatelessWidget {
                   .clamp(0.0, 1.0)
                   .toDouble()
               : null;
-          return ColoredBox(
+          // Give the footer its own surface so artwork, controls and ink
+          // effects travel together when another route opens.
+          return Material(
             color: Theme.of(context).colorScheme.surfaceContainerLow,
             child: Align(
               alignment: Alignment.bottomCenter,
