@@ -66,9 +66,8 @@ class LyricsController extends ChangeNotifier with QuietAfterDispose {
       {bool start = false, String? language, bool regenerate = false}) async {
     if (!canExtract(track)) return null;
     try {
-      return await (_api as TranscriptionApi)
-          .transcription(_token()!, track.id,
-              start: start, language: language, regenerate: regenerate);
+      return await (_api as TranscriptionApi).transcription(_token()!, track.id,
+          start: start, language: language, regenerate: regenerate);
     } on ApiException catch (error) {
       if (!start && error.code == 'transcription_disabled') return null;
       rethrow;
