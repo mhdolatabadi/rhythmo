@@ -12,6 +12,13 @@ BUNDLED_MODELS = '/opt/whisper'
 DEFAULT_MODEL = 'large-v3-turbo'
 
 
+def recognize(model, path, language):
+    return model.transcribe(
+        path, language=None if language == 'auto' else language,
+        beam_size=5, condition_on_previous_text=False, vad_filter=False,
+    )
+
+
 def model_source(name, bundled=BUNDLED_MODELS):
     """The model baked into the image when it matches, so the server needs no download."""
     path = os.path.join(bundled, name)
@@ -85,11 +92,8 @@ def make_handler(model, token):
                         audio.write(chunk)
                         remaining -= len(chunk)
                     audio.flush()
-                    language = os.getenv('TRANSCRIPTION_LANGUAGE', 'fa')
-                    segments, info = model.transcribe(
-                        audio.name, language=None if language == 'auto' else language,
-                        beam_size=5, condition_on_previous_text=False, vad_filter=False,
-                    )
+                    language = os.getenv('TRANSCRIPTION_LANGUAGE', 'auto')
+                    segments, info = recognize(model, audio.name, language)
                     if info.duration > MAX_SECONDS:
                         self.reply(413, {'error': 'audio_too_long'})
                         return
