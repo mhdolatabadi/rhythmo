@@ -518,7 +518,7 @@ retries them at the new one.
 
 LRCLIB finds existing lyrics; it does not transcribe recordings. Owners can separately
 request «استخراج متن از صدا» for their uploaded tracks. This uses a private
-faster-whisper container on the same server, defaults to Persian, and stores timed
+faster-whisper container on the same server, detects the language by default, and stores timed
 and plain text in PostgreSQL. Machine transcripts may contain mistakes, especially
 with chanting, backing music and crowds. Original audio is never rewritten.
 Generated text is currently available to the owner, not shared playlist visitors.
@@ -526,8 +526,29 @@ Generated text is currently available to the owner, not shared playlist visitors
 The default CPU/int8 `large-v3-turbo` model
 container is limited to 2 CPUs and 4 GiB RAM. Quality and processing time must be
 verified against real Persian recitations; these limits are not performance guarantees.
-For mostly Arabic recordings set `TRANSCRIPTION_LANGUAGE=auto` or `ar`. A larger
-model may need increased memory in `compose.yaml`.
+Set `TRANSCRIPTION_LANGUAGE=ar` or `fa` to force a language. To restore the
+previous behavior, set `TRANSCRIPTION_LANGUAGE=fa` in the production environment
+and redeploy through the repository workflow. The default affects new jobs and
+leaves saved transcripts intact. A larger model may need more memory.
+
+To compare configurations offline, install the pinned transcriber requirements
+and provide local CTranslate2 model directories with their tokenizers. Use a
+reviewed UTF-8 reference for the exact recording, keeping audio and reference
+text outside the repository.
+
+```bash
+python server/transcriber/evaluate.py /local/recording.m4a /local/reference.txt \
+  --model /local/models/large-v3-turbo --model /local/models/large-v3 \
+  --language auto --language fa --language ar --threads 2
+```
+
+Each JSON line reports word and character error rates as fractions, the model's
+language result, audio duration, model load time, and inference time in seconds.
+Scoring collapses whitespace, strips punctuation and vocalization marks, and
+keeps Arabic and Persian spelling distinctions. Character rates exclude spaces.
+Record the model revisions and hardware alongside results. Unit tests verify
+the configuration and scoring. Recognition quality requires measured results on
+the target recordings before changing the production model.
 
 It is on by default unless `TRANSCRIPTION_DISABLED=true` is set in `.env`.
 Automated deployments stage the immutable transcriber image with the release
