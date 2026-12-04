@@ -837,6 +837,67 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final width in [320.0, 1280.0]) {
+    testWidgets(
+        'discovery routes keep the playing track in one footer at $width',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpApp(
+        tester,
+        tokenStore: MemoryTokenStore('valid-token'),
+        playlists: FakePlaylistsApi()..public = [listed('loved', likes: 5)],
+        store: FakeStoreApi(),
+        tracks: FakeTracksApi(const [
+          Track(
+            id: 'song',
+            title: 'Playing song',
+            artist: 'Example artist',
+            contentType: 'audio/mpeg',
+            sizeBytes: 1,
+          ),
+        ]),
+      );
+      await tester.tap(find.text('Playing song'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('خانه'));
+      await tester.pumpAndSettle();
+
+      for (final (label, screen) in [
+        ('محبوب‌ها', PopularPlaylistsScreen),
+        ('گنجینه', StoreScreen),
+      ]) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        final route = find.byType(screen);
+        final footer =
+            find.descendant(of: route, matching: find.byType(MiniPlayer));
+        expect(footer, findsOneWidget);
+        final footerRect = tester.getRect(footer);
+        final scaffold = tester.widget<Scaffold>(
+            find.descendant(of: route, matching: find.byType(Scaffold)).first);
+        expect(tester.getRect(find.byWidget(scaffold.body!)).bottom,
+            lessThanOrEqualTo(footerRect.top));
+        expect(footerRect.height, lessThan(100));
+        final title =
+            find.descendant(of: footer, matching: find.text('Playing song'));
+        final pause =
+            find.descendant(of: footer, matching: find.byTooltip('توقف'));
+        expect(footerRect.contains(tester.getCenter(title)), isTrue);
+        expect(footerRect.contains(tester.getCenter(pause)), isTrue);
+        await tester.tap(title);
+        await tester.pumpAndSettle();
+        expect(find.byType(NowPlayingScreen), findsOneWidget);
+        Navigator.of(tester.element(find.byType(NowPlayingScreen))).pop();
+        await tester.pumpAndSettle();
+        Navigator.of(tester.element(route)).pop();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
   testWidgets('tab preferences rebuild safely and retain the tracks tab',
       (tester) async {
     final store = MemoryAppPreferencesStore();

@@ -253,7 +253,7 @@ class _PopularPlaylistsScreenState extends State<PopularPlaylistsScreen> {
     final controller = widget.controller;
     final guest = _guest;
     return Scaffold(
-      extendBody: true,
+      extendBody: guest,
       appBar: guest
           ? AppBar(
               titleSpacing: RhythmoSpace.lg,
