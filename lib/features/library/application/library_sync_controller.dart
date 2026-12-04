@@ -112,6 +112,7 @@ class LibrarySyncController extends ChangeNotifier with QuietAfterDispose {
     required UploadController uploads,
     required LocalAudioUploadSource uploadSource,
     required Future<void> Function() onUploaded,
+    Future<void> Function(Track device, String cloudId)? onLinked,
     required TracksApi api,
     required String? Function() token,
     required TrackDownloader downloader,
@@ -123,6 +124,7 @@ class LibrarySyncController extends ChangeNotifier with QuietAfterDispose {
         _uploads = uploads,
         _uploadSource = uploadSource,
         _onUploaded = onUploaded,
+        _onLinked = onLinked,
         _api = api,
         _token = token,
         _downloader = downloader,
@@ -131,6 +133,7 @@ class LibrarySyncController extends ChangeNotifier with QuietAfterDispose {
   final UploadController _uploads;
   final LocalAudioUploadSource _uploadSource;
   final Future<void> Function() _onUploaded;
+  final Future<void> Function(Track device, String cloudId)? _onLinked;
   final TracksApi _api;
   final String? Function() _token;
   final TrackDownloader _downloader;
@@ -402,6 +405,9 @@ class LibrarySyncController extends ChangeNotifier with QuietAfterDispose {
       case UploadPhase.done:
         // Kept as running until the list shows the server copy, so the row
         // goes straight from uploading to synced.
+        if (_uploads.uploaded case final cloud?) {
+          await _onLinked?.call(local, cloud.id);
+        }
         await _onUploaded();
         final operation = _operations.remove(id);
         notifyListeners();

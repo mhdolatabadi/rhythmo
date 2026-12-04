@@ -27,13 +27,14 @@ func TestTranscriptionAuthorization(t *testing.T) {
 	h.Transcriptions = store.NewTranscriptions(pool)
 	handler := NewHandler(Config{Lyrics: h})
 	for _, tc := range []struct {
-		method, token string
-		status        int
+		method, token, query string
+		status               int
 	}{
-		{"POST", "", 401}, {"GET", bobToken, 404}, {"POST", bobToken, 404},
-		{"POST", aliceToken, 202}, {"GET", aliceToken, 200},
+		{"POST", "", "", 401}, {"GET", bobToken, "", 404}, {"POST", bobToken, "?language=ar", 404},
+		{"POST", aliceToken, "?language=invalid", 400}, {"POST", aliceToken, "?regenerate=invalid", 400},
+		{"POST", aliceToken, "?language=ar", 202}, {"GET", aliceToken, "", 200},
 	} {
-		req := httptest.NewRequest(tc.method, "/api/v1/tracks/"+track.ID+"/transcription", nil)
+		req := httptest.NewRequest(tc.method, "/api/v1/tracks/"+track.ID+"/transcription"+tc.query, nil)
 		if tc.token != "" {
 			req.Header.Set("Authorization", "Bearer "+tc.token)
 		}

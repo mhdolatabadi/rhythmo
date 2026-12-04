@@ -533,6 +533,20 @@ class _LibraryScreenState extends State<LibraryScreen>
   }
 
   Future<void> _editTrackMetadata(Track track) async {
+    Track? synced;
+    if (!track.id.startsWith('device:') && track.isLocal) {
+      await widget.localAudio.rememberCloudCopy(track, track.id);
+      if (!mounted) return;
+      if (OfflinePlaybackScope.maybeOf(context)?.offline ?? false) {
+        final device = widget.localAudio.tracks
+            .where((copy) => copy.sourceUri == track.sourceUri)
+            .firstOrNull;
+        if (device != null) {
+          synced = track;
+          track = device;
+        }
+      }
+    }
     if (track.id.startsWith('device:')) {
       final original = await widget.localAudio.metadataForEditing(track);
       if (!mounted) return;
@@ -568,10 +582,13 @@ class _LibraryScreenState extends State<LibraryScreen>
       pickCover: pickCoverImage,
     );
     if (saved == null) return;
-    // The library already shows the saved copy; bring the player queue and
-    // loaded playlists up to date too.
-    widget.player.updateTrack(saved);
-    widget.playlists?.updateTrack(saved);
+    if (synced case final cloud?) {
+      widget.player.updateTrack(LibraryEntry(cloud: cloud, local: saved)
+          .trackForDisplay(offline: true));
+    } else {
+      widget.player.updateTrack(saved);
+      widget.playlists?.updateTrack(saved);
+    }
     if (!mounted) return;
     final message = saved.id.startsWith('device:')
         ? 'اطلاعات در فایل «${saved.fileName}» ذخیره شد.'
@@ -919,14 +936,20 @@ class _LibraryScreenState extends State<LibraryScreen>
       _devicePlaylists?.supported ?? false ? _importDevicePlaylists : null;
 
   List<Track> _unifiedTracks() => [
-        for (final entry
-            in mergeLibrary(widget.library.tracks, widget.localAudio.tracks))
-          entry.track,
+        for (final entry in mergeLibrary(
+            widget.library.tracks, widget.localAudio.tracks,
+            deviceLinks: widget.localAudio.deviceLinks))
+          entry.trackForDisplay(
+              offline: OfflinePlaybackScope.maybeOf(context)?.offline ?? false),
       ];
 
-  /// The header keeps only the notifications bell: every other place has
-  /// its one way in, from the dock or from «خانه».
+  /// Search is a global header action; the dock keeps only primary places.
   List<Widget> _headerActions(BuildContext context) => [
+        IconButton(
+          onPressed: () => _selectDestination(DockDestination.search),
+          tooltip: 'جست‌وجو',
+          icon: const Icon(RhythmoIcons.magnifyingGlass),
+        ),
         if (widget.notifications != null && widget.playlists != null)
           NotificationsButton(
               controller: widget.notifications!, onOpen: _openNotifications),
@@ -1125,8 +1148,10 @@ class _LibraryScreenState extends State<LibraryScreen>
         listenable: _libraryChanges,
         builder: (context, _) {
           final tracks = recentlyAddedToDevice(
-            mergeLibrary(widget.library.tracks, widget.localAudio.tracks),
+            mergeLibrary(widget.library.tracks, widget.localAudio.tracks,
+                deviceLinks: widget.localAudio.deviceLinks),
             now: DateTime.now(),
+            offline: OfflinePlaybackScope.maybeOf(context)?.offline ?? false,
           );
           if (tracks.isNotEmpty) {
             return RefreshIndicator(
@@ -1235,6 +1260,7 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   Widget _searchDestination() => LibrarySearchScreen(
         embedded: true,
+        onBack: () => _selectDestination(DockDestination.library),
         changes: _libraryChanges,
         tracks: _unifiedTracks,
         libraryTracks: _unifiedTracks,
@@ -2681,7 +2707,7 @@ class _TrackRow extends StatelessWidget {
   Widget _buildRow(BuildContext context, ThemeData theme, ColorScheme colors,
       String? artist, TextStyle? secondary, VoidCallback onTap,
       {required bool offlineUnavailable}) {
-    final wide = MediaQuery.sizeOf(context).width >= trackTableMinWidth + 200;
+    final wide = MediaQuery.sizeOf(context).width >= 920;
     return CallbackShortcuts(
       bindings: {
         if (onLongPress != null)
@@ -2768,7 +2794,7 @@ class _TrackRow extends StatelessWidget {
                     TrackSyncMark(
                         location: locationOf(track),
                         offlineUnavailable: offlineUnavailable),
-                    Expanded(
+                    Flexible(
                       child: Text(
                         artist == null || artist.isEmpty
                             ? 'خواننده نامشخص'
@@ -2788,62 +2814,12 @@ class _TrackRow extends StatelessWidget {
                   ],
                 ),
             },
-            // On a wide window the row reads like a table: album and
-            // format sit in their own columns, right before the menu, so
-            // the menu stays next to what it belongs to (#382).
-            trailing: wide
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: trackAlbumColumnWidth,
-                        child: Text(
-                          track.album?.trim() ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: secondary,
-                        ),
-                      ),
-                      SizedBox(
-                        width: trackFormatColumnWidth,
-                        child: Text(
-                          trackFormatLabel(track),
-                          maxLines: 1,
-                          textAlign: TextAlign.center,
-                          style: secondary,
-                        ),
-                      ),
-                      if (actions case final menu?) menu,
-                    ],
-                  )
-                : actions,
+            trailing: actions,
           ),
         ),
       ),
     );
   }
-}
-
-/// Track rows at least this wide show the album and format columns.
-const trackTableMinWidth = 720.0;
-const trackAlbumColumnWidth = 320.0;
-const trackFormatColumnWidth = 64.0;
-
-/// The file's format in capitals, e.g. «FLAC», from its name or MIME type.
-String trackFormatLabel(Track track) {
-  final name = track.fileName ?? '';
-  final dot = name.lastIndexOf('.');
-  if (dot > 0 && dot < name.length - 1) {
-    return name.substring(dot + 1).toUpperCase();
-  }
-  final subtype = track.contentType.split('/').last.split(';').first;
-  return switch (subtype) {
-    'mpeg' || 'mp3' => 'MP3',
-    'mp4' || 'x-m4a' || 'm4a' => 'M4A',
-    'x-flac' => 'FLAC',
-    'x-wav' || 'wave' => 'WAV',
-    final other => other.toUpperCase(),
-  };
 }
 
 /// On a pointer device, a play mark over the cover while the row is hovered.
@@ -3534,6 +3510,7 @@ class LibrarySearchScreen extends StatefulWidget {
   const LibrarySearchScreen({
     super.key,
     this.embedded = false,
+    this.onBack,
     required this.changes,
     required this.tracks,
     required this.libraryTracks,
@@ -3545,8 +3522,11 @@ class LibrarySearchScreen extends StatefulWidget {
     this.onOpenStore,
   });
 
-  /// Embedded in the primary dock, without a second player or app bar.
+  /// Embedded in the app shell, without a second player or app bar.
   final bool embedded;
+
+  /// Returns from header-launched search to the primary library.
+  final VoidCallback? onBack;
 
   /// گنجینه, for «داغ در گنجینه» and matching public songs.
   final StoreController? store;
@@ -3723,11 +3703,20 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 4),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text('جست‌وجو',
-                    style: Theme.of(context).textTheme.headlineMedium),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 24, 4),
+              child: Row(
+                children: [
+                  if (widget.onBack != null)
+                    IconButton(
+                      tooltip: 'بازگشت به موسیقی من',
+                      onPressed: widget.onBack,
+                      icon: const BackButtonIcon(),
+                    ),
+                  Expanded(
+                    child: Text('جست‌وجو',
+                        style: Theme.of(context).textTheme.headlineMedium),
+                  ),
+                ],
               ),
             ),
             Expanded(child: searchBody),

@@ -1,5 +1,7 @@
 import unittest
+from unittest.mock import patch
 from types import SimpleNamespace
+import json
 from service import transcript, make_handler, model_source, DEFAULT_MODEL
 from http.client import HTTPConnection
 from http.server import HTTPServer
@@ -33,7 +35,9 @@ class ModelSourceTest(unittest.TestCase):
         with open(os.path.join(here, 'Dockerfile')) as dockerfile:
             self.assertIn(f'ARG WHISPER_MODEL={DEFAULT_MODEL}\n', dockerfile.read())
         with open(os.path.join(here, '..', '..', 'deploy', 'compose.yaml')) as compose:
-            self.assertIn(f'TRANSCRIPTION_MODEL:-{DEFAULT_MODEL}}}', compose.read())
+            config = compose.read()
+            self.assertIn(f'TRANSCRIPTION_MODEL:-{DEFAULT_MODEL}}}', config)
+            self.assertIn('TRANSCRIPTION_LANGUAGE:-auto}', config)
 
 class PrivateServiceTest(unittest.TestCase):
     def test_authentication_temporary_audio_and_health(self):
@@ -50,9 +54,12 @@ class PrivateServiceTest(unittest.TestCase):
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            def call(method, path, token='', body=None):
+            def call(method, path, token='', body=None, language=None):
                 conn = HTTPConnection(*server.server_address, timeout=2)
-                conn.request(method, path, body=body, headers={'Authorization': token})
+                headers = {'Authorization': token}
+                if language is not None:
+                    headers['X-Transcription-Language'] = language
+                conn.request(method, path, body=body, headers=headers)
                 response = conn.getresponse()
                 status, data = response.status, response.read()
                 conn.close()
@@ -60,12 +67,29 @@ class PrivateServiceTest(unittest.TestCase):
             self.assertEqual(call('POST', '/transcribe', body=b'audio')[0], 401)
             self.assertIsNone(model.path)
             self.assertEqual(call('GET', '/health', 'Bearer ' + 'x' * 32)[0], 200)
-            status, body = call('POST', '/transcribe', 'Bearer ' + 'x' * 32, b'audio')
-            self.assertEqual(status, 200)
-            self.assertIn('یا حسین'.encode(), body)
-            self.assertEqual(model.assert_audio, b'audio')
-            self.assertEqual(model.language, 'fa')
-            self.assertFalse(os.path.exists(model.path))
+            for setting, language in [(None, None), ('ar', 'ar'), ('fa', 'fa')]:
+                with self.subTest(setting=setting), patch.dict(os.environ):
+                    if setting is None:
+                        os.environ.pop('TRANSCRIPTION_LANGUAGE', None)
+                    else:
+                        os.environ['TRANSCRIPTION_LANGUAGE'] = setting
+                    status, body = call('POST', '/transcribe', 'Bearer ' + 'x' * 32, b'audio')
+                    self.assertEqual(status, 200)
+                    self.assertEqual(json.loads(body), {
+                        'plain': 'یا حسین', 'synced': '[00:02.50]یا حسین',
+                    })
+                    self.assertEqual(model.assert_audio, b'audio')
+                    self.assertEqual(model.language, language)
+                    self.assertFalse(os.path.exists(model.path))
+            with patch.dict(os.environ, {'TRANSCRIPTION_LANGUAGE': 'fa'}):
+                self.assertEqual(call('POST', '/transcribe', 'Bearer ' + 'x' * 32,
+                                      b'audio', 'ar')[0], 200)
+                self.assertEqual(model.language, 'ar')
+                self.assertEqual(call('POST', '/transcribe', 'Bearer ' + 'x' * 32,
+                                      b'audio', 'auto')[0], 200)
+                self.assertIsNone(model.language)
+                self.assertEqual(call('POST', '/transcribe', 'Bearer ' + 'x' * 32,
+                                      b'audio', 'invalid')[0], 400)
         finally:
             server.shutdown()
             server.server_close()

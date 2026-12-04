@@ -13,7 +13,7 @@ The screenshots show the release web build, which looks the same as the Android 
 
 ## Regenerating
 
-Do this after UI changes. You need Flutter, node with Playwright, Chromium and an ffmpeg with libx264 on `PATH`. No server, database or real account is involved: the app runs against the test fakes with a seeded, made-up library.
+Do this after UI changes. You need Flutter, node with Playwright, Chromium and an ffmpeg with libx264 on `PATH`. Use `NODE_PATH` when Playwright is installed globally and `CHROME_PATH` to select a system Chromium. Set `RHYTHMO_ASSET_ORIGIN` to a local static server rooted at the repository if the browser blocks `file:` URLs. No backend, database or real account is involved: the app runs against the test fakes with a seeded, made-up library.
 
 1. Render the raw app screens (a 412×915 phone at 2.625×, into `tools/raw/`) and the README's desktop shots (1440×900, into `docs/screenshots/`):
 

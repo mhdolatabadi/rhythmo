@@ -39,20 +39,60 @@ class LibraryEntry {
     if (local == null) return cloud;
     return cloud.withDeviceCopy(local.sourceUri!, deviceAddedAt: local.addedAt);
   }
+
+  /// An offline edit to the device file is visible without changing the
+  /// cloud identity or overwriting its metadata.
+  Track trackForDisplay({required bool offline}) {
+    final device = local;
+    final merged = track;
+    if (!offline || cloud == null || device == null || device.version <= 1) {
+      return merged;
+    }
+    return merged.withMetadata(
+      title: device.title,
+      fileName: device.fileName,
+      artist: device.artist,
+      album: device.album,
+      albumArtist: device.albumArtist,
+      composer: device.composer,
+      genre: device.genre,
+      year: device.year,
+      trackNumber: device.trackNumber,
+      discNumber: device.discNumber,
+      comment: device.comment,
+    );
+  }
 }
 
 /// Merges the account's tracks with the device's music so each file appears
 /// once. A device file is the server copy of a track when their sizes match
 /// exactly (uploads are never transcoded) and so does their filename, as the
 /// server stores it (original display name or legacy storage name), or title.
-List<LibraryEntry> mergeLibrary(List<Track> cloud, List<Track> local) {
+List<LibraryEntry> mergeLibrary(
+  List<Track> cloud,
+  List<Track> local, {
+  Map<String, String> deviceLinks = const {},
+}) {
+  final deviceByUri = {
+    for (final track in local)
+      if (track.sourceUri case final uri?) uri.toString(): track,
+  };
+  final localFor = <String, Track>{};
+  final matched = <Track>{};
+  // Reserve known copies first, in case another cloud track looks identical.
+  for (final track in cloud) {
+    final device = deviceByUri[deviceLinks[track.id]];
+    if (device != null && matched.add(device)) localFor[track.id] = device;
+  }
   final unmatched = <int, List<Track>>{};
   for (final track in cloud) {
-    unmatched.putIfAbsent(track.sizeBytes, () => []).add(track);
+    if (!localFor.containsKey(track.id)) {
+      unmatched.putIfAbsent(track.sizeBytes, () => []).add(track);
+    }
   }
-  final localFor = <String, Track>{};
   final deviceOnly = <Track>[];
   for (final device in local) {
+    if (matched.contains(device)) continue;
     final candidates = unmatched[device.sizeBytes];
     final match = candidates?.where((c) => _sameFile(c, device)).firstOrNull;
     if (match == null) {
@@ -76,12 +116,13 @@ List<Track> recentlyAddedToDevice(
   List<LibraryEntry> entries, {
   required DateTime now,
   Duration window = const Duration(days: 30),
+  bool offline = false,
 }) {
   final since = now.subtract(window);
   final recent = [
     for (final entry in entries)
       if (entry.local?.addedAt case final at? when at.isAfter(since))
-        (at, entry.track),
+        (at, entry.trackForDisplay(offline: offline)),
   ];
   recent.sort((a, b) => b.$1.compareTo(a.$1));
   return [for (final (_, track) in recent) track];

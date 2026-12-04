@@ -19,19 +19,29 @@ var ErrBusy = errors.New("transcription queue full")
 const MaxFileBytes int64 = 200 << 20
 const leaseDuration = 2 * time.Hour
 
+type Request struct {
+	Language   string
+	Regenerate bool
+}
+
+func ValidLanguage(language string) bool {
+	return language == "auto" || language == "fa" || language == "ar"
+}
+
 type Result struct {
-	State  string `json:"state"`
-	Plain  string `json:"plain"`
-	Synced string `json:"synced"`
+	Language string `json:"language,omitempty"`
+	State    string `json:"state"`
+	Plain    string `json:"plain"`
+	Synced   string `json:"synced"`
 }
 type Job struct {
-	ID, Key string
-	Size    int64
-	Lease   time.Time
+	ID, Key, Language string
+	Size              int64
+	Lease             time.Time
 }
 type Store interface {
 	Status(context.Context, string) (Result, error)
-	Queue(context.Context, string, string) error
+	Queue(context.Context, string, string, Request) error
 	Claim(context.Context, time.Duration) (Job, bool, error)
 	Finish(context.Context, Job, Result) error
 }
@@ -133,6 +143,9 @@ func (w *Worker) extract(ctx context.Context, j Job) (Result, error) {
 	req.ContentLength = j.Size
 	req.Header.Set("Authorization", "Bearer "+w.token)
 	req.Header.Set("Content-Type", "application/octet-stream")
+	if j.Language != "" {
+		req.Header.Set("X-Transcription-Language", j.Language)
+	}
 	resp, err := w.client.Do(req)
 	if err != nil {
 		return Result{}, err

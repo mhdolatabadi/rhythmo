@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Pulls one validated commit and its prebuilt images, then restarts the stack.
+# Starts a validated revision only after its image bundle has been staged.
 set -euo pipefail
 
-revision="${1:-main}"
+[[ $# == 3 ]] || { echo 'Deploy through the repository workflow with a verified image bundle.' >&2; exit 2; }
+revision="$1" bundle="$2" tree="$3"
+[[ "$revision" =~ ^[0-9a-f]{40}$ && "$tree" =~ ^[0-9a-f]{40}$ && "$bundle" == /* ]] || exit 2
 cd "$(dirname "$0")"
 
 if [[ ! -f .env ]]; then
@@ -14,6 +16,16 @@ if ! grep -qE '^NAFIR_DOMAIN=' .env; then
   echo "deploy/.env has no NAFIR_DOMAIN; see deploy/README.md." >&2
   exit 1
 fi
+
+# The bootstrap has already staged all images and checked out this exact commit.
+[[ "$(git rev-parse HEAD)" == "$revision" ]]
+[[ "$(git rev-parse HEAD:server/transcriber)" == "$tree" ]]
+python3 ../scripts/deploy_image_bundle.py verify "$bundle" "$revision" "$tree"
+# Use the canonical tags verified by the bundle even when an old .env retains
+# a compatibility repository name. Operator Compose overrides remain in place.
+export NAFIR_IMAGE_REPO=ghcr.io/mhdolatabadi/rhythmo
+export NAFIR_IMAGE_TAG="$revision"
+export NAFIR_TRANSCRIBER_TAG="src-$tree"
 
 # Turning transcription on: it runs unless deploy/.env sets
 # TRANSCRIPTION_DISABLED=true. A missing or short token is generated once and
@@ -34,59 +46,19 @@ if [[ $transcription_enabled == true ]]; then
   unset transcription_token
 fi
 
-git fetch --prune origin main
-git checkout --detach "$revision"
-
-# Images are tagged with the exact source commit. Pull everything before
-# changing running containers, so a missing image leaves production untouched.
-export NAFIR_IMAGE_TAG="$(git rev-parse HEAD)"
-# The transcriber is tagged by the content of its folder (see images.yml), so
-# an unchanged transcriber is not downloaded again.
-export NAFIR_TRANSCRIBER_TAG="src-$(git rev-parse HEAD:server/transcriber)"
 compose_args=()
+verify_args=()
 if [[ $transcription_enabled == true ]]; then
   compose_args=(--profile transcription)
+  verify_args=(--transcription-enabled)
   export TRANSCRIPTION_URL=http://transcriber:8090
 fi
 
-# The link to ghcr.io can be slow and drop connections. Docker keeps finished
-# layers, so each retry continues where the last one stopped.
-pull_with_retries() {
-  local attempt
-  for attempt in 1 2 3 4; do
-    if docker compose "${compose_args[@]}" pull "$@"; then
-      return 0
-    fi
-    echo "Pulling $* failed (attempt ${attempt}); retrying." >&2
-    sleep $((attempt * 10))
-  done
-  return 1
-}
-
-pull_with_retries api web
-start_services=()
-if [[ $transcription_enabled == true ]] && ! pull_with_retries transcriber; then
-  # Ship the new api and web anyway; the running transcriber keeps working.
-  repo="$(grep -E '^NAFIR_IMAGE_REPO=' .env | tail -n 1 | cut -d= -f2- || true)"
-  echo "WARNING: could not pull the transcriber image; the running transcriber is kept." >&2
-  echo "WARNING: fetch it with: docker pull ${repo:-ghcr.io/mhdolatabadi/rhythmo}/transcriber:${NAFIR_TRANSCRIBER_TAG}" >&2
-  mapfile -t start_services < <(docker compose "${compose_args[@]}" config --services | grep -vx transcriber)
-fi
-
-# One-time move from the old project name ("deploy", from this folder) to
-# "nafir": remove this checkout's old containers so the new ones can take
-# their ports. Only containers Compose started from this very folder match;
-# volumes are kept and the new containers reuse them.
-old_containers="$(docker ps -aq \
-  --filter label=com.docker.compose.project=deploy \
-  --filter "label=com.docker.compose.project.working_dir=$(pwd)")"
-if [[ -n "$old_containers" ]]; then
-  echo "Replacing the containers of the old \"deploy\" project."
-  docker rm -f $old_containers
-fi
-
-docker compose "${compose_args[@]}" up -d --no-build --remove-orphans "${start_services[@]}"
-docker image prune -f
+# Expanded Compose contains secrets. Validate privately and forbid pulls/builds.
+docker compose ${compose_args[@]+"${compose_args[@]}"} config --quiet
+python3 ../scripts/deploy_image_bundle.py verify-compose "$bundle" "$revision" "$tree" ${verify_args[@]+"${verify_args[@]}"}
+docker compose ${compose_args[@]+"${compose_args[@]}"} up -d --no-build --pull never
+python3 ../scripts/deploy_image_bundle.py verify-running "$bundle" "$revision" "$tree" ${verify_args[@]+"${verify_args[@]}"}
 
 domain="$(grep -E '^NAFIR_DOMAIN=' .env | cut -d= -f2-)"
 ops_token="$(grep -E '^OPS_TOKEN=' .env | cut -d= -f2- || true)"
@@ -97,7 +69,7 @@ check_bots() {
   [[ -n "$ops_token" ]] || return 0
   local report=""
   for attempt in $(seq 1 6); do
-    report="$(curl -fsS -H "Authorization: Bearer ${ops_token}" "https://${domain}/api/v1/ops/bots" || true)"
+    report="$(curl --connect-timeout 10 --max-time 20 -fsS -H "Authorization: Bearer ${ops_token}" "https://${domain}/api/v1/ops/bots" || true)"
     [[ "$report" == *'"healthy":true'* ]] && break
     sleep 5
   done
@@ -107,7 +79,7 @@ check_bots() {
   fi
 }
 for attempt in $(seq 1 30); do
-  if curl -fsS "https://${domain}/api/v1/health"; then
+  if curl --connect-timeout 10 --max-time 15 -fsS "https://${domain}/api/v1/health"; then
     echo
     echo "Deployed $(git rev-parse --short HEAD) to https://${domain}"
     check_bots
@@ -118,5 +90,4 @@ done
 
 echo "Health check failed for https://${domain}/api/v1/health" >&2
 docker compose ps
-docker compose logs --tail=100 api
 exit 1
