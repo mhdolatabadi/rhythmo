@@ -60,6 +60,52 @@ python3 ../scripts/deploy_image_bundle.py verify-compose "$bundle" "$revision" "
 docker compose ${compose_args[@]+"${compose_args[@]}"} up -d --no-build --pull never
 python3 ../scripts/deploy_image_bundle.py verify-running "$bundle" "$revision" "$tree" ${verify_args[@]+"${verify_args[@]}"}
 
+# A successful API /health does not prove that the Whisper model loaded.
+# Probe the private service with its own container token and fail the release
+# when the model cannot serve requests. Never print the token.
+check_transcription_ready() {
+  [[ $transcription_enabled == true ]] || return 0
+  for attempt in $(seq 1 30); do
+    if docker compose "${compose_args[@]}" exec -T transcriber python -c '
+import os
+import urllib.request
+request = urllib.request.Request(
+    "http://127.0.0.1:8090/health",
+    headers={"Authorization": "Bearer " + os.environ["TRANSCRIPTION_TOKEN"]})
+with urllib.request.urlopen(request, timeout=3) as response:
+    raise SystemExit(0 if response.status == 200 else 1)
+' >/dev/null 2>&1; then
+      echo "Transcription model: ready"
+      # A model can load yet fail on its very first real inference. Exercise
+      # the complete decoder + model path with synthetic audio before a
+      # successful deployment and automatic Cafe Bazaar release.
+      if ! docker compose "${compose_args[@]}" exec -T transcriber python -c '
+import os
+import urllib.request
+request = urllib.request.Request(
+    "http://127.0.0.1:8090/self-test",
+    data=b"",
+    headers={"Authorization": "Bearer " + os.environ["TRANSCRIPTION_TOKEN"]},
+    method="POST")
+with urllib.request.urlopen(request, timeout=240) as response:
+    raise SystemExit(0 if response.status == 200 else 1)
+' >/dev/null 2>&1; then
+        echo "ERROR: Whisper could not run an inference on synthetic audio." >&2
+        docker compose "${compose_args[@]}" logs --tail=30 transcriber >&2 || true
+        return 1
+      fi
+      echo "Transcription inference smoke test: passed"
+      return 0
+    fi
+    sleep 5
+  done
+  echo "ERROR: transcription model was not ready; deployment cannot be marked successful." >&2
+  docker compose "${compose_args[@]}" ps transcriber >&2 || true
+  docker compose "${compose_args[@]}" logs --tail=30 transcriber >&2 || true
+  return 1
+}
+check_transcription_ready
+
 domain="$(grep -E '^NAFIR_DOMAIN=' .env | cut -d= -f2-)"
 ops_token="$(grep -E '^OPS_TOKEN=' .env | cut -d= -f2- || true)"
 
@@ -78,11 +124,22 @@ check_bots() {
     echo "WARNING: a bot needs attention; see deploy/README.md, Operating the bots." >&2
   fi
 }
+
+check_transcription_ops() {
+  [[ $transcription_enabled == true && -n "$ops_token" ]] || return 0
+  local report
+  report="$(curl -fsS -H "Authorization: Bearer ${ops_token}" "https://${domain}/api/v1/ops/transcription" || true)"
+  echo "Transcription health: ${report:-unavailable}"
+  if [[ "$report" != *'"healthy":true'* ]]; then
+    echo "WARNING: transcription is not healthy; see the transcriber and API logs." >&2
+  fi
+}
 for attempt in $(seq 1 30); do
   if curl --connect-timeout 10 --max-time 15 -fsS "https://${domain}/api/v1/health"; then
     echo
     echo "Deployed $(git rev-parse --short HEAD) to https://${domain}"
     check_bots
+    check_transcription_ops
     exit 0
   fi
   sleep 5

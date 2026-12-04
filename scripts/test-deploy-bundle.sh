@@ -64,6 +64,11 @@ elif args[:1] == ['compose']:
         for service in services:
             tag = 'src-' + os.environ['MOCK_TREE'] if service == 'transcriber' else os.environ['MOCK_REVISION']
             print('ghcr.io/mhdolatabadi/rhythmo/' + service + ':' + tag)
+    elif command[:3] == ['exec', '-T', 'transcriber']:
+        if '/self-test' in command[-1]:
+            sys.exit(int(os.environ.get('MOCK_WHISPER_FAIL', '0')))
+    elif command[:1] == ['logs']:
+        pass
     elif command[:2] == ['ps', '-q']:
         print(str(services.index(command[2]) + 1) * 12)
     elif command[:1] != ['up']:
@@ -264,6 +269,14 @@ stage_fixture
 reset_log
 expect_failure env MOCK_RUNNING_MISMATCH=web bash "$tmp/checkout/deploy/deploy.sh" "$revision" "$staging" "$tree"
 assert_present 'docker compose .*up -d'
+assert_absent '^curl '
+clear_stage
+
+# A ready model that fails inference must fail before public health succeeds.
+stage_fixture
+reset_log
+MOCK_WHISPER_FAIL=1 expect_failure receive deploy
+assert_present '/self-test'
 assert_absent '^curl '
 clear_stage
 

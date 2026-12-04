@@ -272,7 +272,9 @@ class _LyricsViewState extends State<LyricsView> {
             ],
           ),
         ),
-        if (_extractionState != null && !_extractionActive)
+        if (_extractionState != null &&
+            _extractionState != 'disabled' &&
+            !_extractionActive)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
             child: FilledButton.tonalIcon(
@@ -286,6 +288,16 @@ class _LyricsViewState extends State<LyricsView> {
                       : _extractionState == 'done'
                           ? 'استخراج دوباره از صدا'
                           : 'استخراج متن از صدا'),
+            ),
+          ),
+        if (_extractionState == 'disabled' &&
+            (result == null || result.status == LyricsStatus.notFound))
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            child: Text(
+              'تبدیل صدا به متن روی سرور فعال یا آماده نیست. '
+              'این مشکل با جستجوی متن در LRCLIB حل نمی‌شود؛ '
+              'وضعیت سرویس باید بررسی شود.',
             ),
           ),
         if (_generated && (_extractionActive || _extractionState == 'failed'))
