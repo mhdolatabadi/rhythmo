@@ -31,6 +31,9 @@ func TestExtract(t *testing.T) {
 				if r.Header.Get("Authorization") != "Bearer "+strings.Repeat("x", 32) {
 					t.Error("missing private token")
 				}
+				if r.Header.Get("X-Transcription-Language") != "ar" {
+					t.Error("missing requested language")
+				}
 				audio, _ := io.ReadAll(r.Body)
 				if string(audio) != "audio" {
 					t.Error("wrong audio")
@@ -43,7 +46,7 @@ func TestExtract(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			result, err := worker.extract(context.Background(), Job{Size: 5})
+			result, err := worker.extract(context.Background(), Job{Size: 5, Language: "ar"})
 			if (err == nil) != tc.ok {
 				t.Fatalf("result=%+v err=%v", result, err)
 			}

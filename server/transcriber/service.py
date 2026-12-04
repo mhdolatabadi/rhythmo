@@ -75,6 +75,10 @@ def make_handler(model, token):
             if not hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + token):
                 self.reply(401, {'error': 'unauthorized'})
                 return
+            requested_language = self.headers.get('X-Transcription-Language')
+            if requested_language is not None and requested_language not in {'auto', 'fa', 'ar'}:
+                self.reply(400, {'error': 'invalid_language'})
+                return
             try:
                 size = int(self.headers.get('Content-Length', '0'))
             except ValueError:
@@ -92,7 +96,7 @@ def make_handler(model, token):
                         audio.write(chunk)
                         remaining -= len(chunk)
                     audio.flush()
-                    language = os.getenv('TRANSCRIPTION_LANGUAGE', 'auto')
+                    language = requested_language or os.getenv('TRANSCRIPTION_LANGUAGE', 'auto')
                     segments, info = recognize(model, audio.name, language)
                     if info.duration > MAX_SECONDS:
                         self.reply(413, {'error': 'audio_too_long'})

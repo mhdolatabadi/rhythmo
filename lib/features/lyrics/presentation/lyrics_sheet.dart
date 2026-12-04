@@ -108,28 +108,29 @@ class _LyricsViewState extends State<LyricsView> {
     final request = ++_request;
     final cached = widget.lyrics.cached(track);
     setState(() {
-      _result = cached;
+      _result = _generated ? _result : cached;
       _error = null;
-      _loading = cached == null && widget.lyrics.unavailable(track) == null;
+      _loading = _result == null && widget.lyrics.unavailable(track) == null;
     });
     try {
       final extraction = await widget.lyrics.extraction(track);
       if (!mounted || request != _request) return;
       setState(() => _extractionState = extraction?['state'] as String?);
-      if (_extractionState == 'queued' || _extractionState == 'processing') {
-        setState(() => _loading = false);
-        _extractionPoll?.cancel();
-        _extractionPoll = Timer(const Duration(seconds: 15), _load);
-        return;
-      }
-      if (_extractionState == 'done') {
+      final hasText = (extraction?['plain'] as String?)?.isNotEmpty ?? false;
+      if (hasText) {
         setState(() {
           _result = TrackLyrics.fromJson({...extraction!, 'status': 'found'});
           _generated = true;
           _loading = false;
         });
+      }
+      if (_extractionActive) {
+        setState(() => _loading = false);
+        _extractionPoll?.cancel();
+        _extractionPoll = Timer(const Duration(seconds: 15), _load);
         return;
       }
+      if (hasText) return;
     } catch (_) {
       // A transient status failure must not prevent existing lyrics from loading.
       if (!mounted || request != _request) return;
@@ -157,15 +158,41 @@ class _LyricsViewState extends State<LyricsView> {
     }
   }
 
+  bool get _extractionActive =>
+      _extractionState == 'queued' || _extractionState == 'processing';
+
   Future<void> _extract() async {
     final track = _track;
-    if (track == null || _startingExtraction) return;
+    if (track == null || _startingExtraction || _extractionActive) return;
+    final regenerate = _extractionState == 'done';
+    final language = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('زبان صدا'),
+        children: [
+          for (final option in const {
+            'auto': 'تشخیص خودکار',
+            'fa': 'فارسی',
+            'ar': 'عربی',
+          }.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, option.key),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(option.value),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (!mounted || _track?.id != track.id || language == null) return;
     setState(() {
       _startingExtraction = true;
       _extractionError = null;
     });
     try {
-      await widget.lyrics.extraction(track, start: true);
+      await widget.lyrics.extraction(track,
+          start: true, language: language, regenerate: regenerate);
       if (!mounted || _track?.id != track.id) return;
       await _load();
     } catch (error) {
@@ -245,10 +272,7 @@ class _LyricsViewState extends State<LyricsView> {
             ],
           ),
         ),
-        if (_extractionState != null &&
-            _extractionState != 'done' &&
-            _extractionState != 'queued' &&
-            _extractionState != 'processing')
+        if (_extractionState != null && !_extractionActive)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
             child: FilledButton.tonalIcon(
@@ -259,8 +283,17 @@ class _LyricsViewState extends State<LyricsView> {
                   ? 'در حال ثبت درخواست'
                   : _extractionState == 'failed'
                       ? 'تلاش دوباره برای استخراج از صدا'
-                      : 'استخراج متن از صدا'),
+                      : _extractionState == 'done'
+                          ? 'استخراج دوباره از صدا'
+                          : 'استخراج متن از صدا'),
             ),
+          ),
+        if (_generated && (_extractionActive || _extractionState == 'failed'))
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            child: Text(_extractionActive
+                ? 'استخراج دوباره در جریان است. متن قبلی تا آماده‌شدن نتیجه نمایش داده می‌شود.'
+                : 'استخراج دوباره ناموفق بود. متن قبلی همچنان در دسترس است.'),
           ),
         if (_extractionError != null)
           Padding(
@@ -273,7 +306,7 @@ class _LyricsViewState extends State<LyricsView> {
 
   Widget _body(BuildContext context, Track? track, TrackLyrics? result) {
     if (track == null) return const SizedBox.shrink();
-    if (_extractionState == 'queued' || _extractionState == 'processing') {
+    if (_extractionActive && !_generated) {
       return LyricsMessage(
         icon: RhythmoIcons.quotes,
         title: _extractionState == 'queued'
