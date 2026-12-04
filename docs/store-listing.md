@@ -163,3 +163,30 @@ a new version code; do not re-upload an older published version code.
 The script tests exercise automatic publication, refusals, exact SHA dispatch,
 publication failure propagation and keeping secrets out of output. They do not
 call the real Bazaar API, so verify the first real submission in Pishkhan.
+
+## In-app updates from Cafe Bazaar
+
+When Android identifies Bazaar as the installer, rhythmo can offer the newest
+version Bazaar has published to that device. The prompt uses the official
+[BazaarUpdater SDK](https://github.com/cafebazaar/BazaarUpdater) to start the
+store update or finish a package Bazaar already downloaded. The store APK
+keeps the existing app ID and release signature. Validate an update on a
+Bazaar-installed build once a newer version is available in its listing.
+
+## Direct Android distribution
+
+A release built from a revision with direct updates publishes
+`rhythmo-android-direct.apk` and `android-update.json` in addition to the store
+artifacts. The direct APK uses the same application ID, release keystore and
+version code. Only the direct APK declares the installation permission. Its
+in-app updater checks the latest manifest, verifies the downloaded size,
+SHA-256, application ID and version, then opens the Android installer for
+confirmation. Android enforces signing continuity.
+
+The production Compose configuration points the landing download to the
+[same direct APK](https://github.com/mhdolatabadi/rhythmo/releases/latest/download/rhythmo-android-direct.apk).
+Set `ANDROID_APP_URL` to override the production download URL. Keep the latest release on a
+revision with direct updates. To roll back, ship an equivalent build with a
+higher version code and both direct assets. Older revisions without the direct
+updater can still be built for stores, but promoting a release without the
+direct assets temporarily removes the latest-download endpoints.

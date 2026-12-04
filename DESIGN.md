@@ -95,6 +95,35 @@ how to use it. The debug-only gallery (Settings → «سامانهٔ طراحی�
 every token and component, and `test/design_system_test.dart` keeps the code
 honest (see *Do's and Don'ts*).
 
+## Visual identity assets
+
+Use this page as the entry point for the current identity. The repo keeps the
+source artwork and screenshots next to the code that renders them.
+
+| Asset | Source and current output |
+| --- | --- |
+| App mark and launcher | [Icon generator](tool/generate_icons.py), [canonical pulse-play PNG](assets/icon/rhythmo.png), and [Android launcher resources](android/app/src/main/res/) |
+| Web and public-site marks | [Web icons](web/icons/) and the [public-site PNG](server/internal/httpapi/public/rhythmo.png), both generated from the same artwork |
+| Type, colors, spacing and controls | [Flutter design tokens](lib/core/design/tokens.dart) and the component guidance below |
+| App screenshots | [Desktop reference screenshots](docs/screenshots/) and the [screenshot fixture](test/screenshots/app_screenshots_test.dart) |
+| Android store listing | [Phone screenshots, graphics and teaser](store/listing/) and their [generation instructions](store/README.md) |
+
+Keep the identity up to date as part of the change that affects it:
+
+- For a logo change, edit the generator, run `python3 tool/generate_icons.py`,
+  and review the Flutter asset, Android launcher, PWA and public-site versions
+  together.
+- For a visible layout or interaction change, rerun the screenshot fixture
+  and review the affected phone and desktop views in Persian RTL. Replace
+  the affected reference screenshots and refresh the storefront exports
+  when their published screens have changed.
+- For changes to colors, typography or spacing, update the design tokens and
+  the matching entries here. If an asset lives at a new path, update this
+  table in the same PR.
+- Use the existing synthetic screenshot library. Check that artwork and
+  text stay legible in the narrowest view and that no personal track or
+  account information appears in the exports.
+
 ## Overview
 
 **Creative North Star: "Listening at night"** *(proposed, to be confirmed by

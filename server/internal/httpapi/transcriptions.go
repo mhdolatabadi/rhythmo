@@ -21,7 +21,17 @@ func (h *LyricsHandlers) handleTranscription(w http.ResponseWriter, r *http.Requ
 			writeError(w, http.StatusRequestEntityTooLarge, "transcription_too_large")
 			return
 		}
-		err := h.Transcriptions.Queue(r.Context(), track.OwnerID, track.ID)
+		query := r.URL.Query()
+		language := query.Get("language")
+		regenerate := query.Get("regenerate")
+		if (query.Has("language") && !transcription.ValidLanguage(language)) ||
+			(query.Has("regenerate") && regenerate != "true" && regenerate != "false") {
+			writeError(w, http.StatusBadRequest, "invalid_transcription_options")
+			return
+		}
+		err := h.Transcriptions.Queue(r.Context(), track.OwnerID, track.ID, transcription.Request{
+			Language: language, Regenerate: regenerate == "true",
+		})
 		if errors.Is(err, transcription.ErrBusy) {
 			writeError(w, http.StatusTooManyRequests, "transcription_busy")
 			return

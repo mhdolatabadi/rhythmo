@@ -7,6 +7,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val directDistribution = providers.gradleProperty("rhythmoDirect").orNull == "true"
+
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
@@ -32,6 +34,10 @@ android {
         // The site whose links open in the app (Android App Links).
         manifestPlaceholders["appLinkHost"] =
             (project.findProperty("appLinkHost") as String?) ?: "rhythmo.ir"
+    }
+
+    if (directDistribution) {
+        sourceSets.getByName("release").manifest.srcFile("src/direct/AndroidManifest.xml")
     }
 
     signingConfigs {
@@ -70,6 +76,7 @@ flutter {
 }
 
 dependencies {
+    implementation("com.github.cafebazaar:bazaarUpdater:1.2.0")
     implementation("net.jthink:jaudiotagger:3.0.1")
     testImplementation("junit:junit:4.13.2")
 }

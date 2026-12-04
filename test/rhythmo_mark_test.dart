@@ -4,7 +4,7 @@ import 'package:rhythmo/core/design/design.dart';
 import 'package:rhythmo/core/widgets/rhythmo_mark.dart';
 
 void main() {
-  testWidgets('logo mark paints the r monogram at its requested size',
+  testWidgets('logo mark displays the launcher artwork at its requested size',
       (tester) async {
     await tester.pumpWidget(
       const Directionality(
@@ -18,7 +18,10 @@ void main() {
       find.descendant(
         of: find.byType(RhythmoMark),
         matching: find.byWidgetPredicate(
-          (w) => w is CustomPaint && w.painter is RhythmoMarkPainter,
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName == 'assets/icon/rhythmo.png',
         ),
       ),
       findsOneWidget,

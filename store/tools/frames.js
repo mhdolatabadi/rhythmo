@@ -1,4 +1,7 @@
-const { chromium } = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
+const { chromium } = require('playwright');
+const source = process.env.RHYTHMO_ASSET_ORIGIN
+  ? new URL('/store/tools/', process.env.RHYTHMO_ASSET_ORIGIN).href
+  : 'file://' + __dirname + '/';
 const dir = __dirname;
 const shots = [
   ['01-library', 'موسیقی من، همه‌جا', 'آپلود کن و با کیفیت اصلی گوش بده'],
@@ -10,12 +13,12 @@ const shots = [
   ['06-guest', 'فهرست‌های پخش محبوب', 'بدون ثبت‌نام بشنو و با یک لمس بپسند'],
 ];
 (async () => {
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   let i = 0;
   for (const [img, t, s] of shots) {
     i++;
-    const u = new URL('file://' + dir + '/frame.html');
+    const u = new URL('frame.html', source);
     u.searchParams.set('t', t); u.searchParams.set('s', s); u.searchParams.set('img', 'raw/' + img + '.png');
     await p.goto(u.href);
     await p.evaluate(() => document.fonts.ready);

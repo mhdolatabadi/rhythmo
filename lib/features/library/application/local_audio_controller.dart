@@ -44,13 +44,47 @@ class LocalAudioController extends ChangeNotifier with QuietAfterDispose {
 
   Track _withMetadata(Track original) {
     final values = _metadata[_key(original)];
-    if (values == null) return original;
+    if (values == null || !values.containsKey('title')) return original;
     return Track.fromJson({
       ...values,
       'id': original.id,
       'contentType': original.contentType,
       'sizeBytes': values['sizeBytes'] ?? original.sizeBytes,
     }).keepingContextOf(original);
+  }
+
+  /// Links from cloud IDs to the MediaStore URIs on this device.
+  Map<String, String> get deviceLinks => {
+        for (final entry in _metadata.entries)
+          for (final id in (entry.value['cloudIds'] as List? ?? const []))
+            if (id is String) id: entry.key,
+      };
+
+  Future<void> rememberCloudCopy(Track device, String cloudId) {
+    if (device.sourceUri == null) return Future<void>.value();
+    final key = _key(device);
+    final save = _saves.then((_) async {
+      await _loadMetadata();
+      final previous = _metadata[key];
+      final ids =
+          (previous?['cloudIds'] as List? ?? const []).whereType<String>();
+      if (ids.contains(cloudId)) return;
+      final next = {
+        ..._metadata,
+        key: <String, dynamic>{
+          ...?previous,
+          'cloudIds': [...ids, cloudId]
+        },
+      };
+      try {
+        await _metadataStore.write(next);
+      } catch (_) {
+        // Keep the relationship for this session if secure storage is unavailable.
+      }
+      _metadata = next;
+      notifyListeners();
+    });
+    return _saves = save;
   }
 
   /// Reads embedded fields on demand so saving one field cannot erase fields
@@ -98,6 +132,7 @@ class LocalAudioController extends ChangeNotifier with QuietAfterDispose {
         return;
       }
       final values = <String, dynamic>{
+        ...?_metadata[_key(track)],
         'title': draft.title.trim(),
         'fileName': draft.fileName.trim(),
         'artist': draft.artist.trim(),

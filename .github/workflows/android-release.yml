@@ -15,6 +15,10 @@ on:
         description: Also submit this release to Cafe Bazaar for review
         type: boolean
         default: false
+      validate_only:
+        description: Build and verify packages without publishing a release or submitting to a store
+        type: boolean
+        default: false
 
 run-name: Android release for deploy ${{ inputs.deployment_run }}
 
@@ -23,7 +27,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: android-release-${{ inputs.ref || github.sha }}
+  group: android-release
   cancel-in-progress: false
 
 jobs:
@@ -43,7 +47,7 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Validate automatic publication credentials
-        if: env.CAFEBAZAAR_PUBLISH == 'true'
+        if: ${{ !inputs.validate_only && env.CAFEBAZAAR_PUBLISH == 'true' }}
         shell: bash
         env:
           CAFEBAZAAR_API_SECRET: ${{ secrets.CAFEBAZAAR_API_SECRET }}
@@ -89,12 +93,13 @@ jobs:
         id: signing
         shell: bash
         env:
+          VALIDATE_ONLY: ${{ inputs.validate_only }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: |
-          if [[ -n "${ANDROID_KEYSTORE_BASE64}" && -n "${ANDROID_KEY_ALIAS}" && -n "${ANDROID_KEY_PASSWORD}" && -n "${ANDROID_STORE_PASSWORD}" ]]; then
+          if [[ "$VALIDATE_ONLY" != true && -n "${ANDROID_KEYSTORE_BASE64}" && -n "${ANDROID_KEY_ALIAS}" && -n "${ANDROID_KEY_PASSWORD}" && -n "${ANDROID_STORE_PASSWORD}" ]]; then
             printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > android/app/release.jks
             {
               printf 'storePassword=%s\n' "${ANDROID_STORE_PASSWORD}"
@@ -109,7 +114,7 @@ jobs:
             echo "configured=true" >> "${GITHUB_OUTPUT}"
             echo "label=production-signed" >> "${GITHUB_OUTPUT}"
           else
-            echo "::warning::Android release signing secrets are missing; building test-signed packages with the debug key and skipping GitHub Release publication."
+            echo "::notice::Using the debug key for a validation build or because release signing credentials are unavailable."
             echo "configured=false" >> "${GITHUB_OUTPUT}"
             echo "label=test-signed" >> "${GITHUB_OUTPUT}"
           fi
@@ -130,6 +135,39 @@ jobs:
           mv build/app/outputs/bundle/release/app-release.aab \
             "rhythmo-${{ steps.version.outputs.tag }}-android-${{ steps.signing.outputs.label }}.aab"
 
+      - name: Build signed direct-download Android APK
+        id: direct
+        if: (steps.signing.outputs.configured == 'true' || inputs.validate_only) && hashFiles('scripts/android-update-manifest.py') != ''
+        shell: bash
+        env:
+          ORG_GRADLE_PROJECT_rhythmoDirect: 'true'
+          API_BASE_URL: ${{ vars.NAFIR_API_BASE_URL || 'https://rhythmo.ir' }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          flutter build apk --release \
+            --build-name="$VERSION_NAME" \
+            --build-number="$GITHUB_RUN_NUMBER" \
+            --dart-define="API_BASE_URL=$API_BASE_URL"
+          cp build/app/outputs/flutter-apk/app-release.apk rhythmo-android-direct.apk
+          apkanalyzer="${ANDROID_HOME}/cmdline-tools/latest/bin/apkanalyzer"
+          permission=android.permission.REQUEST_INSTALL_PACKAGES
+          "$apkanalyzer" manifest permissions rhythmo-android-direct.apk | grep -Fx "$permission"
+          "$apkanalyzer" manifest permissions "rhythmo-${{ steps.version.outputs.tag }}-android-${{ steps.signing.outputs.label }}.apk" > store-permissions.txt
+          if grep -Fxq "$permission" store-permissions.txt; then
+            echo "::error::Store APK requests package installation permission"
+            exit 1
+          fi
+          python3 scripts/test-android-update-manifest.py
+          if [[ "${{ steps.signing.outputs.configured }}" == true ]]; then
+            python3 scripts/android-update-manifest.py rhythmo-android-direct.apk "$GITHUB_RUN_NUMBER" > android-update.json
+          fi
+          {
+            echo 'files<<DIRECT_ASSETS'
+            echo 'rhythmo-android-direct.apk'
+            if [[ -f android-update.json ]]; then echo 'android-update.json'; fi
+            echo 'DIRECT_ASSETS'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Upload Android packages
         uses: actions/upload-artifact@v4
         with:
@@ -137,23 +175,39 @@ jobs:
           path: |
             rhythmo-${{ steps.version.outputs.tag }}-android-${{ steps.signing.outputs.label }}.apk
             rhythmo-${{ steps.version.outputs.tag }}-android-${{ steps.signing.outputs.label }}.aab
+            ${{ steps.direct.outputs.files }}
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: steps.signing.outputs.configured == 'true'
+        if: ${{ !inputs.validate_only && steps.signing.outputs.configured == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ steps.revision.outputs.sha }}
           name: rhythmo ${{ steps.version.outputs.tag }}
           generate_release_notes: true
+          make_latest: false
           fail_on_unmatched_files: true
           files: |
             rhythmo-${{ steps.version.outputs.tag }}-android-production-signed.apk
             rhythmo-${{ steps.version.outputs.tag }}-android-production-signed.aab
+            ${{ steps.direct.outputs.files }}
+
+      - name: Promote the verified direct Android release
+        if: ${{ !inputs.validate_only && steps.direct.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          if ! git cat-file -e "$WORKFLOW_SHA^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$WORKFLOW_SHA"
+          fi
+          git show "$WORKFLOW_SHA:scripts/promote-android-release.sh" > "$RUNNER_TEMP/promote-android-release.sh"
+          bash "$RUNNER_TEMP/promote-android-release.sh" "$RELEASE_TAG"
 
       - name: Submit to Cafe Bazaar
-        if: steps.signing.outputs.configured == 'true' && env.CAFEBAZAAR_PUBLISH == 'true'
+        if: ${{ !inputs.validate_only && steps.signing.outputs.configured == 'true' && env.CAFEBAZAAR_PUBLISH == 'true' }}
         env:
           CAFEBAZAAR_API_SECRET: ${{ secrets.CAFEBAZAAR_API_SECRET }}
           CAFEBAZAAR_AUTO_PUBLISH: 'true'

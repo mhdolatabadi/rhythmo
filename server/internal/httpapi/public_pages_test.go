@@ -378,10 +378,13 @@ func TestFrontPageExplainsRhythmoWithFAQ(t *testing.T) {
 
 	for _, want := range []string{
 		"<title>ریتمو | پخش آنلاین موسیقی و فضای ابری برای آهنگ‌هایت</title>",
-		"<h1>ریتمو، کتابخانه‌ی موسیقی ابری تو</h1>",
+		"<h1 id=\"landing-title\">آهنگ‌های خودت، همیشه همراهت</h1>",
 		"کتابخانه‌ی ابری با کیفیت اصلی",
-		`<h2 class="section" id="playlists">فهرست‌های پخش محبوب</h2>`,
-		`<h2 class="section" id="faq">پرسش‌های رایج</h2>`,
+		`<h3 id="playlists">فهرست‌های پخش محبوب</h3>`,
+		`<h2 id="faq">پرسش‌های رایج</h2>`,
+		`href="/app/">ورود به وب‌اپ</a>`,
+		`href="/store">مرور گنجینهٔ ریتمو</a>`,
+		`<details><summary>`,
 		"بله. هر حساب ۲ گیگابایت فضای ابری برای موسیقی دارد.",
 		`href="https://cafebazaar.ir/app/ir.mhdolatabadi.nafir"`,
 		`<meta name="twitter:card" content="summary_large_image">`,
@@ -418,7 +421,7 @@ func TestFrontPageExplainsRhythmoWithFAQ(t *testing.T) {
 	// Every visible question is in the structured data, and the other way round.
 	for _, q := range questions {
 		name := q.(map[string]any)["name"].(string)
-		if !strings.Contains(page, "<h3>"+name+"</h3>") {
+		if !strings.Contains(page, "<summary>"+name+"</summary>") {
 			t.Errorf("structured question %q is not on the page", name)
 		}
 	}
@@ -427,7 +430,7 @@ func TestFrontPageExplainsRhythmoWithFAQ(t *testing.T) {
 func TestFrontPageOffersAndroidOnlyForAnHTTPSLink(t *testing.T) {
 	for _, link := range []string{"", "http://example.com/app.apk", "javascript:alert(1)", "https://user@example.com/"} {
 		site := NewHandler(Config{Public: NewPublicPages(&sharingStore{}, fixedPresigner{}, AnonymousLimits{}).WithAndroidApp(link)})
-		if page := get(site, "/").Body.String(); strings.Contains(page, "دریافت اپ اندروید") {
+		if page := get(site, "/").Body.String(); strings.Contains(page, "دریافت نسخهٔ اندروید") {
 			t.Errorf("Android button shown for %q", link)
 		}
 	}
@@ -514,10 +517,10 @@ func TestPublicPagesShareCurrentBrandInHeaderAndFooter(t *testing.T) {
 	site := publicSite(&sharingStore{token: &token, public: true, name: "mix"}, AnonymousLimits{})
 	for _, path := range []string{"/", "/p/" + token, "/privacy", "/delete-account"} {
 		page := get(site, path).Body.String()
-		if strings.Count(page, `d="M135 179A34`) != 2 {
-			t.Errorf("%s must use the current r monogram in header and footer", path)
+		if strings.Count(page, `<img class="brand-mark" src="/rhythmo.png" alt="" width="40" height="40">`) != 2 {
+			t.Errorf("%s must use the launcher artwork in header and footer", path)
 		}
-		if strings.Contains(page, `rotate(-35`) {
+		if strings.Contains(page, `rotate(-35`) || strings.Contains(page, `d="M135 179A34`) {
 			t.Errorf("%s still contains the old logo", path)
 		}
 	}
