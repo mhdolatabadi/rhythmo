@@ -54,6 +54,40 @@ void main() {
     expect(find.text('خواننده'), findsOneWidget);
   });
 
+  testWidgets('desktop volume stays at the bottom of a bounded scaffold',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final player = PlayerController(
+        api: FakeTracksApi(), engine: FakeAudioEngine(), token: () => 't');
+    addTearDown(player.dispose);
+    var tapped = false;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => tapped = true,
+            child: const Text('Collection action'),
+          ),
+        ),
+        bottomNavigationBar: MiniPlayer(player: player, showVolume: true),
+      ),
+    ));
+    await tester.runAsync(() => player.playFrom(const [_track], 0));
+    await tester.pump();
+
+    final footer = tester.getRect(find.byType(MiniPlayer));
+    final slider = find.byType(Slider);
+    expect(tester.getSize(slider).height, 48);
+    expect(footer.bottom, 740);
+    expect(footer.height, lessThan(80));
+    expect(footer.contains(tester.getCenter(slider)), isTrue);
+    await tester.tap(find.text('Collection action'));
+    expect(tapped, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in [360.0, 1440.0]) {
     testWidgets(
         'the flat mini player: a white play icon, a coral progress line, '
