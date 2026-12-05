@@ -291,6 +291,8 @@ class VolumeControl extends StatelessWidget {
           ),
           SizedBox(
             width: 112,
+            // A Slider otherwise takes the scaffold footer's maximum height.
+            height: 48,
             child: Slider(
               value: level,
               semanticFormatterCallback: (value) =>
