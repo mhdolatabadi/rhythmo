@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:rhythmo/features/feedback/feedback_screen.dart';
 import 'package:rhythmo/core/persian_digits.dart';
 import 'package:rhythmo/core/api/api_client.dart';
-import 'package:rhythmo/core/widgets/glass_surface.dart';
+import 'package:rhythmo/core/design/design.dart';
 import 'package:rhythmo/core/widgets/rhythmo_icons.dart';
 import 'package:rhythmo/features/admin/data/admin_account.dart';
 import 'package:rhythmo/features/admin/presentation/publication_review_screen.dart';
@@ -257,77 +257,68 @@ class _AdminScreenState extends State<AdminScreen> {
     }
   }
 
+  Widget _tool(String label, IconData icon, Widget Function() open) =>
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+        onPressed: _forbidden
+            ? null
+            : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => open()),
+                ),
+        icon: Icon(icon),
+        label: Text(label),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('مدیریت حساب‌ها'),
-        actions: [
-          if (widget.api is BaleTopicCatalogApi)
-            IconButton(
-              tooltip: 'آرشیو حامد کاشانی',
-              icon: const Icon(Icons.library_music_outlined),
-              onPressed: _forbidden
-                  ? null
-                  : () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => BaleArchiveScreen(
-                          api: widget.api as BaleTopicCatalogApi,
-                          token: widget.token))),
-            ),
-          if (widget.api is StorageRequestApi)
-            IconButton(
-                tooltip: 'درخواست‌های فضای بیشتر',
-                icon: const Icon(RhythmoIcons.cloud),
-                onPressed: _forbidden
-                    ? null
-                    : () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => StorageRequestsScreen(
-                            api: widget.api as StorageRequestApi,
-                            token: widget.token)))),
-          if (widget.api is AdminSongReportsApi)
-            IconButton(
-                tooltip: 'گزارش آهنگ‌ها',
-                icon: const Icon(RhythmoIcons.flag),
-                onPressed: _forbidden
-                    ? null
-                    : () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => SongReportsScreen(
-                            api: widget.api as AdminSongReportsApi,
-                            token: widget.token)))),
-          if (widget.api is AdminProfileReportsApi)
-            IconButton(
-                tooltip: 'گزارش نمایه‌ها',
-                icon: const Icon(RhythmoIcons.userCircleMinus),
-                onPressed: _forbidden
-                    ? null
-                    : () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => ProfileReportsScreen(
-                            api: widget.api as AdminProfileReportsApi,
-                            token: widget.token)))),
-          IconButton(
-            tooltip: 'درخواست‌های انتشار',
-            icon: const Icon(RhythmoIcons.shieldCheck),
-            onPressed: _forbidden
-                ? null
-                : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => PublicationReviewScreen(
-                          api: widget.api,
-                          token: widget.token,
-                        ),
-                      ),
-                    ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('مدیریت ریتمو')),
       body: RhythmoBackdrop(
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
+              constraints:
+                  const BoxConstraints(maxWidth: RhythmoSpace.pageWidth),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                padding: const EdgeInsets.fromLTRB(RhythmoSpace.lg,
+                    RhythmoSpace.md, RhythmoSpace.lg, RhythmoSpace.xxxl),
                 children: [
+                  Wrap(
+                    spacing: RhythmoSpace.sm,
+                    runSpacing: RhythmoSpace.sm,
+                    children: [
+                      _tool(
+                          'درخواست‌های انتشار',
+                          RhythmoIcons.shieldCheck,
+                          () => PublicationReviewScreen(
+                              api: widget.api, token: widget.token)),
+                      if (widget.api case final StorageRequestApi api)
+                        _tool(
+                            'درخواست‌های فضای بیشتر',
+                            RhythmoIcons.cloud,
+                            () => StorageRequestsScreen(
+                                api: api, token: widget.token)),
+                      if (widget.api case final AdminSongReportsApi api)
+                        _tool(
+                            'گزارش آهنگ‌ها',
+                            RhythmoIcons.flag,
+                            () => SongReportsScreen(
+                                api: api, token: widget.token)),
+                      if (widget.api case final AdminProfileReportsApi api)
+                        _tool(
+                            'گزارش نمایه‌ها',
+                            RhythmoIcons.userCircleMinus,
+                            () => ProfileReportsScreen(
+                                api: api, token: widget.token)),
+                      if (widget.api case final BaleTopicCatalogApi api)
+                        _tool(
+                            'آرشیو حامد کاشانی',
+                            Icons.library_music_outlined,
+                            () => BaleArchiveScreen(
+                                api: api, token: widget.token)),
+                    ],
+                  ),
+                  const SizedBox(height: RhythmoSpace.lg),
                   GlassSurface(
                     padding: const EdgeInsets.all(12),
                     child: Column(
@@ -338,10 +329,6 @@ class _AdminScreenState extends State<AdminScreen> {
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'حساب‌ها را پیدا کن و نشان تأییدشان را مدیریت کن. حساب‌های تأییدشده بدون تأیید مدیر فهرست پخش و آهنگ عمومی می‌کنند.',
-                        ),
-                        const SizedBox(height: 12),
                         TextField(
                           controller: _search,
                           enabled: !_forbidden && _saving == null,

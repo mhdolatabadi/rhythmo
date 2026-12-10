@@ -41,7 +41,6 @@ class SettingsScreen extends StatefulWidget {
     this.displayName = '',
     this.onSetDisplayName,
     this.verified = false,
-    this.onAdmin,
     this.onLogout,
     this.onDeleteAccount,
     this.onSignOutEverywhere,
@@ -61,7 +60,6 @@ class SettingsScreen extends StatefulWidget {
   final bool verified;
 
   /// Opens account management for admins; null hides it.
-  final VoidCallback? onAdmin;
 
   /// Signs out of this device; null hides it.
   final VoidCallback? onLogout;
@@ -170,12 +168,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           constraints: const BoxConstraints(maxWidth: RhythmoSpace.listWidth),
           child: ListView(
             // System navigation never covers the last item.
-            padding: EdgeInsets.only(
-              bottom: 24 + MediaQuery.paddingOf(context).bottom,
+            padding: EdgeInsets.fromLTRB(
+              RhythmoSpace.lg,
+              RhythmoSpace.sm,
+              RhythmoSpace.lg,
+              RhythmoSpace.xxl + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
               // The account first: the avatar in the header is the way here.
-              SettingsGroup(children: [
+              SettingsGroup(label: 'حساب', children: [
                 if (widget.email case final email?)
                   ListTile(
                     leading: AccountAvatar(verified: widget.verified, size: 32),
@@ -211,16 +212,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: const Text('مدیریت فهرست‌های پخش'),
                     onTap: manage,
                   ),
-                if (widget.onAdmin case final admin?)
-                  ListTile(
-                    leading: const Icon(RhythmoIcons.usersFill),
-                    title: const Text('مدیریت حساب‌ها'),
-                    onTap: admin,
-                  ),
               ]),
               if (widget.library case final library?)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  padding: const EdgeInsets.only(top: RhythmoSpace.md),
                   child: ListenableBuilder(
                     listenable: library,
                     builder: (context, _) => StorageUsageCard(

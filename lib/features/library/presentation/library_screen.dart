@@ -880,7 +880,6 @@ class _LibraryScreenState extends State<LibraryScreen>
             displayName: widget.displayName,
             onSetDisplayName: widget.onSetDisplayName,
             verified: widget.verified,
-            onAdmin: widget.onAdmin,
             onLogout: widget.onLogout,
             onFeedback: widget.onFeedback,
             onDeleteAccount: widget.onDeleteAccount,
@@ -953,6 +952,12 @@ class _LibraryScreenState extends State<LibraryScreen>
         if (widget.notifications != null && widget.playlists != null)
           NotificationsButton(
               controller: widget.notifications!, onOpen: _openNotifications),
+        if (widget.onAdmin case final openAdmin?)
+          IconButton(
+            onPressed: openAdmin,
+            tooltip: 'مدیریت ریتمو',
+            icon: const Icon(RhythmoIcons.shieldCheck),
+          ),
         // The account and settings open from here; the dock is for music.
         IconButton(
           onPressed: _openSettings,

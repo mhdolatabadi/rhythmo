@@ -74,7 +74,7 @@ class _StorageRequestSectionState extends State<StorageRequestSection> {
           return const SizedBox.shrink();
         }
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
               Expanded(child: Text(note ?? '', style: muted)),

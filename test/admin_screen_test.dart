@@ -232,9 +232,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the admin screen opens the review queue', (tester) async {
+    testWidgets('the admin screen opens the labelled review queue on a phone',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await pump(tester, FakeAdminApi());
-      await tester.tap(find.byTooltip('درخواست‌های انتشار'));
+      await tester
+          .tap(find.widgetWithText(OutlinedButton, 'درخواست‌های انتشار'));
       await tester.pumpAndSettle();
       expect(find.text('درخواستی در انتظار نیست.'), findsOneWidget);
     });
