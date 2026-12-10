@@ -138,6 +138,18 @@ class LibrarySyncController extends ChangeNotifier with QuietAfterDispose {
   final String? Function() _token;
   final TrackDownloader _downloader;
   final Future<void> Function() _onDownloaded;
+  bool get canShareAudio => switch (_downloader) {
+        final TrackSharer sharer => sharer.supportsSharing,
+        _ => false,
+      };
+
+  Future<void> shareAudio(List<Track> tracks) =>
+      (_downloader as TrackSharer).shareAudio(tracks, (track) {
+        final token = _token();
+        if (token == null) throw StateError('Sign in to share cloud audio.');
+        return _api.downloadLink(token, track.id);
+      });
+
   final Future<void> Function(Duration delay) _wait;
 
   /// How long to wait before asking again while the server rewrites a
