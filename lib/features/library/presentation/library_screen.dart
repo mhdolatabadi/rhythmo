@@ -1224,9 +1224,13 @@ class _LibraryScreenState extends State<LibraryScreen>
     bool filterable = true,
     bool nested = true,
     bool collapseLectures = false,
+    bool asSliver = false,
+    VoidCallback? onPlay,
   }) =>
       _TrackList(
         collapseLectures: collapseLectures,
+        asSliver: asSliver,
+        onPlay: onPlay,
         top: top,
         tracks: tracks,
         player: widget.player,
@@ -1264,6 +1268,8 @@ class _LibraryScreenState extends State<LibraryScreen>
         changes: _libraryChanges,
         tracks: _unifiedTracks,
         libraryTracks: _unifiedTracks,
+        libraryRows: (tracks, onPlay) => _trackList(tracks,
+            asSliver: true, filterable: false, onPlay: onPlay),
         playlists: widget.playlists,
         player: widget.player,
         onSharedSaved: widget.library.load,
@@ -1706,6 +1712,8 @@ class _TrackList extends StatefulWidget {
     this.filterable = true,
     this.nested = true,
     this.collapseLectures = false,
+    this.asSliver = false,
+    this.onPlay,
   });
 
   /// Shown above the search, scrolling with the list.
@@ -1747,6 +1755,8 @@ class _TrackList extends StatefulWidget {
   /// Whether archive lectures fold into their own section, by topic,
   /// instead of mixing with the songs.
   final bool collapseLectures;
+  final bool asSliver;
+  final VoidCallback? onPlay;
 
   @override
   State<_TrackList> createState() => _TrackListState();
@@ -2326,9 +2336,14 @@ class _TrackListState extends State<_TrackList> {
       selected: _selectedIds.contains(track.id),
       selecting: _selectedIds.isNotEmpty,
       onLongPress: () => _toggleSelection(track),
-      onTap: () => _selectedIds.isNotEmpty
-          ? _toggleSelection(track)
-          : widget.player.playTapped(list, index),
+      onTap: () {
+        if (_selectedIds.isNotEmpty) {
+          _toggleSelection(track);
+        } else {
+          widget.onPlay?.call();
+          widget.player.playTapped(list, index);
+        }
+      },
       actions: _actionsFor(context, track),
       sync: widget.sync?.operationFor(track.id),
       liked: widget.player.favorites.contains(track.id),
@@ -2346,9 +2361,28 @@ class _TrackListState extends State<_TrackList> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _selectedIds.isNotEmpty) setState(_selectedIds.clear);
       },
-      child: _buildList(context, tracks),
+      child: widget.asSliver
+          ? SliverMainAxisGroup(slivers: [
+              if (_selectedIds.isNotEmpty) _selectionHeader(tracks),
+              _trackRows(tracks),
+            ])
+          : _buildList(context, tracks),
     );
   }
+
+  Widget _selectionHeader(List<Track> tracks) => SliverPersistentHeader(
+        pinned: true,
+        delegate: _SelectionBarDelegate(_selectionBar(tracks)),
+      );
+
+  Widget _trackRows(List<Track> tracks) => ListenableBuilder(
+        listenable: Listenable.merge([widget.player, widget.player.favorites]),
+        builder: (context, _) => SliverList.separated(
+          itemCount: tracks.length,
+          separatorBuilder: (_, __) => const _RowHairline(),
+          itemBuilder: (context, index) => _row(context, tracks, index),
+        ),
+      );
 
   Widget _buildList(BuildContext context, List<Track> sorted) {
     // Lectures imported from the archive come by the hundred, so in the
@@ -2363,11 +2397,7 @@ class _TrackListState extends State<_TrackList> {
     return _TabScrollView(
       nested: widget.nested,
       slivers: [
-        if (_selectedIds.isNotEmpty)
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _SelectionBarDelegate(_selectionBar(tracks)),
-          ),
+        if (_selectedIds.isNotEmpty) _selectionHeader(tracks),
         SliverToBoxAdapter(
           child: Column(
             children: [
@@ -2429,15 +2459,7 @@ class _TrackListState extends State<_TrackList> {
           if (tracks.isNotEmpty)
             const SliverToBoxAdapter(child: SizedBox(height: 8)),
         ],
-        ListenableBuilder(
-          listenable:
-              Listenable.merge([widget.player, widget.player.favorites]),
-          builder: (context, _) => SliverList.separated(
-            itemCount: tracks.length,
-            separatorBuilder: (_, __) => const _RowHairline(),
-            itemBuilder: (context, index) => _row(context, tracks, index),
-          ),
-        ),
+        _trackRows(tracks),
       ],
     );
   }
@@ -3557,6 +3579,7 @@ class LibrarySearchScreen extends StatefulWidget {
     required this.changes,
     required this.tracks,
     required this.libraryTracks,
+    this.libraryRows,
     required this.player,
     this.playlists,
     this.onSharedSaved,
@@ -3585,6 +3608,7 @@ class LibrarySearchScreen extends StatefulWidget {
 
   /// The account's own tracks, for adding to a playlist opened from here.
   final List<Track> Function() libraryTracks;
+  final Widget Function(List<Track>, VoidCallback)? libraryRows;
   final PlayerController player;
 
   /// Null without playlists, which then aren't searched.
@@ -3894,22 +3918,15 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
                   widget.player.playShuffled(tracks);
                 },
               ),
-              SliverList.separated(
-                itemCount: tracks.length,
-                separatorBuilder: (_, __) => const _RowHairline(),
-                itemBuilder: (context, index) {
-                  final track = tracks[index];
-                  return _TrackRow(
-                    track: track,
-                    current: widget.player.track?.id == track.id,
-                    onTap: () {
-                      _remember();
-                      widget.player.playTapped(tracks, index);
-                    },
-                    actions: null,
-                  );
-                },
-              ),
+              widget.libraryRows?.call(tracks, _remember) ??
+                  _TrackList(
+                    tracks: tracks,
+                    player: widget.player,
+                    playlists: widget.playlists,
+                    filterable: false,
+                    asSliver: true,
+                    onPlay: _remember,
+                  ),
             ],
             if (catalog != null) ...[
               if (storeSongs.isNotEmpty || catalog.status != StoreStatus.loaded)
@@ -3947,7 +3964,16 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
                       _remember();
                       widget.player.playTapped(storeSongs, index);
                     },
-                    actions: null,
+                    actions: ListenableBuilder(
+                      listenable: widget.store!,
+                      builder: (context, _) => StoreSongMenu(
+                        saving: widget.store!.isSaving(track),
+                        onSave: () =>
+                            saveStoreSong(context, widget.store!, track),
+                        onReport: () =>
+                            reportStoreSong(context, widget.store!, track),
+                      ),
+                    ),
                   );
                 },
               ),
