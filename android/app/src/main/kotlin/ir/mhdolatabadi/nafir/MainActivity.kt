@@ -29,6 +29,8 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
+class AudioShareFileProvider : FileProvider()
+
 // Shares the Flutter engine with audio_service's background playback service,
 // so music keeps playing and responds to media controls with the app closed.
 class MainActivity : AudioServiceActivity() {
