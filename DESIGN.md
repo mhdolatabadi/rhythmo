@@ -264,8 +264,9 @@ height; Arabic-script marks must not collide.
   named on hover and to screen readers.
 - **Settings in groups.** «حساب و تنظیمات» runs: the account, storage,
   playback, queue, journey, appearance, «این دستگاه», bots, «پشتیبانی»,
-  and the ways out last. Each group is one quiet card under a small muted
-  label (`SettingsGroup`).
+  and the ways out last. The page sets one horizontal gutter and the
+  account, playback, queue and appearance share the same card and row spacing
+  (`SettingsGroup`).
 - **One way in.** Each place has a single entry point.
   - **Header:** the brand and the notifications bell, nothing else.
   - **Dock** (`RhythmoDock`, built on `RhythmoDockBar`): the main
@@ -280,8 +281,10 @@ height; Arabic-script marks must not collide.
     and what was played lately. It is capped at 880px like the library.
   - **موسیقی من:** its tabs hold پسندیده‌ها, and the «+» add button lives
     only here.
-  - **حساب:** opens the account (address, admin, sign-out) above the
-    settings.
+  - **حساب:** opens account details, settings and sign-out.
+  - **مدیریت ریتمو:** administrators enter from the header shield. The first
+    screen shows named links to moderation queues, requests and archive tools
+    above account search.
 - The app opens on «موسیقی من».
 
 ## Elevation & Depth

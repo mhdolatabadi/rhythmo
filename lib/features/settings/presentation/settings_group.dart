@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rhythmo/core/design/design.dart';
 
 /// A quiet group of settings: a small muted label over one card, with
 /// space rather than lines between the rows inside.
@@ -13,13 +14,15 @@ class SettingsGroup extends StatelessWidget {
     if (children.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding:
+          const EdgeInsets.only(top: RhythmoSpace.md, bottom: RhythmoSpace.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (label case final label?)
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
+              padding: const EdgeInsetsDirectional.only(
+                  start: RhythmoSpace.md, bottom: RhythmoSpace.sm),
               child: Text(
                 label,
                 style: theme.textTheme.titleSmall
