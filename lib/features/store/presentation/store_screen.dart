@@ -678,7 +678,7 @@ class _SongList extends StatelessWidget {
                   showCount: true,
                   onSignIn: onSignIn,
                 ),
-                _SongMenu(
+                StoreSongMenu(
                   saving: controller.isSaving(song),
                   onSave: () => onSave(song),
                   onReport: () => onReport(song),
@@ -694,8 +694,9 @@ class _SongList extends StatelessWidget {
 
 enum _SongAction { save, report }
 
-class _SongMenu extends StatelessWidget {
-  const _SongMenu({
+class StoreSongMenu extends StatelessWidget {
+  const StoreSongMenu({
+    super.key,
     required this.saving,
     required this.onSave,
     required this.onReport,

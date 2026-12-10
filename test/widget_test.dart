@@ -10,6 +10,7 @@ import 'package:rhythmo/core/api/api_client.dart';
 import 'package:rhythmo/features/auth/data/auth_models.dart';
 import 'package:rhythmo/features/auth/data/token_store.dart';
 import 'package:rhythmo/features/library/data/track.dart';
+import 'package:rhythmo/features/library/data/track_download.dart';
 import 'package:rhythmo/features/library/presentation/track_metadata_editor.dart';
 import 'package:rhythmo/features/link_import/data/link_import.dart';
 import 'package:rhythmo/features/upload/data/audio_picker.dart';
@@ -29,7 +30,8 @@ import 'package:rhythmo/features/library/presentation/library_screen.dart';
 import 'bot_link_controller_test.dart' show FakeBotsApi, linkedBale;
 import 'cache_controller_test.dart' show FakeAudioCache;
 import 'player_controller_test.dart' show FakeAudioEngine;
-import 'store_test.dart' show FakeStoreApi;
+import 'store_test.dart' show FakeStoreApi, song;
+import 'library_sync_controller_test.dart' show FakeTrackDownloader;
 import 'playlist_sharing_test.dart'
     show FakePlaylistsApi, listed, sharedMix, token;
 import 'upload_controller_test.dart' show FakeTracksApi, FakeUploader;
@@ -198,6 +200,7 @@ Future<void> _pumpApp(
   FakeUploader? uploader,
   AudioPicker? picker,
   FakeTracksApi? tracks,
+  TrackDownloader? trackDownloader,
   FakeAudioCache? cache,
   FakeBotsApi? bots,
   PlaylistsApi? playlists,
@@ -215,6 +218,7 @@ Future<void> _pumpApp(
     authApi: api ?? FakeAuthApi(),
     tokenStore: tokenStore,
     tracksApi: tracks ?? FakeTracksApi(),
+    trackDownloader: trackDownloader,
     audioEngine: FakeAudioEngine(),
     audioCache: cache ?? FakeAudioCache(),
     botsApi: bots,
@@ -225,6 +229,21 @@ Future<void> _pumpApp(
     picker: picker ?? FakePicker(null),
   ));
   if (settle) await tester.pumpAndSettle();
+}
+
+class _SearchTrackSharer extends FakeTrackDownloader implements TrackSharer {
+  final shared = <Track>[];
+
+  @override
+  bool get supportsSharing => true;
+
+  @override
+  Future<void> shareAudio(
+    List<Track> tracks,
+    Future<DownloadLink> Function(Track track) getLink,
+  ) async {
+    shared.addAll(tracks);
+  }
 }
 
 Future<void> _submit(WidgetTester tester, String email, String password) async {
@@ -985,6 +1004,43 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('در همهٔ موسیقی‌ات بگرد'), findsOneWidget);
+  });
+
+  testWidgets('search rows offer library sharing and public song actions',
+      (tester) async {
+    final sharer = _SearchTrackSharer();
+    await _pumpApp(
+      tester,
+      tokenStore: MemoryTokenStore('valid-token'),
+      trackDownloader: sharer,
+      tracks: FakeTracksApi(const [
+        Track(
+            id: 'own',
+            title: 'Search own',
+            contentType: 'audio/mpeg',
+            sizeBytes: 1),
+      ]),
+      store: FakeStoreApi(songs: [song(1, title: 'Search public')]),
+    );
+    await tester.tap(find.byTooltip('جست‌وجو'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(SearchBar), 'Search');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('اقدامات آهنگ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اشتراک‌گذاری فایل صوتی'));
+    await tester.pumpAndSettle();
+    expect(sharer.shared.map((track) => track.id), ['own']);
+    expect(find.text('Search own'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('گزینه‌های آهنگ'));
+    await tester.tap(find.byTooltip('گزینه‌های آهنگ'));
+    await tester.pumpAndSettle();
+    expect(find.text('افزودن به موسیقی من'), findsOneWidget);
+    expect(find.text('گزارش تخلف'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
