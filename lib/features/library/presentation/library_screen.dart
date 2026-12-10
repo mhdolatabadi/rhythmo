@@ -1346,6 +1346,7 @@ enum _TrackAction {
   addToPlaylist,
   keepOffline,
   sendToBot,
+  shareAudio,
   uploadToServer,
   downloadToDevice,
   removeFromDevice,
@@ -1832,6 +1833,32 @@ class _TrackListState extends State<_TrackList> {
     );
   }
 
+  bool _sharingAudio = false;
+
+  Future<void> _shareAudio(List<Track> tracks) async {
+    if (_sharingAudio || widget.sync == null) return;
+    _sharingAudio = true;
+    final messenger = ScaffoldMessenger.of(context);
+    final progress = messenger.showSnackBar(const SnackBar(
+      content: Text('در حال آماده‌سازی فایل برای اشتراک‌گذاری…'),
+      duration: Duration(minutes: 5),
+    ));
+    var failed = false;
+    try {
+      await widget.sync!.shareAudio(tracks);
+    } catch (_) {
+      failed = true;
+    } finally {
+      _sharingAudio = false;
+      progress.close();
+    }
+    if (failed && mounted) {
+      messenger.showSnackBar(const SnackBar(
+        content: Text('اشتراک‌گذاری فایل ممکن نشد. دوباره امتحان کنید.'),
+      ));
+    }
+  }
+
   /// «اقدامات انتخاب‌شده‌ها»: what the row menu offers, for several songs.
   /// Listening actions apply to every song; managing ones only to the
   /// listener's own songs, as on each row.
@@ -1940,6 +1967,13 @@ class _TrackListState extends State<_TrackList> {
             done();
           },
         ),
+      if (widget.sync?.canShareAudio == true &&
+          own.length == selected.length &&
+          own.every(
+              (track) => track.sharedVia == null && track.viaPlaylist == null))
+        item(RhythmoIcons.shareNetwork, 'اشتراک‌گذاری فایل صوتی', () {
+          _shareAudio(selected);
+        }),
       if (onServer.isNotEmpty && widget.onSendManyToBot != null)
         for (final bot in widget.linkedBots)
           item(RhythmoIcons.paperPlaneTilt,
@@ -2118,6 +2152,13 @@ class _TrackListState extends State<_TrackList> {
           RhythmoIcons.cloudArrowDown,
           sync.downloadsToDevice ? 'دانلود روی دستگاه' : 'دانلود فایل',
         ),
+      if (sync?.canShareAudio == true &&
+          !track.fromStore &&
+          track.addedBy == null &&
+          track.sharedVia == null &&
+          track.viaPlaylist == null)
+        item(_TrackAction.shareAudio, RhythmoIcons.shareNetwork,
+            'اشتراک‌گذاری فایل صوتی'),
       // What to do with the song comes first, then where it lives.
       if (widget.player.track?.id != track.id) ...[
         item(_TrackAction.playNext, RhythmoIcons.queue, 'پخش بعدی'),
@@ -2197,6 +2238,8 @@ class _TrackListState extends State<_TrackList> {
                     state != PublishState.pending);
           case (_TrackAction.uploadToServer, _):
             sync?.upload(track);
+          case (_TrackAction.shareAudio, _):
+            _shareAudio([track]);
           case (_TrackAction.downloadToDevice, _):
             sync?.download(track);
           case (_TrackAction.removeFromDevice, _):

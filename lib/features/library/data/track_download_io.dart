@@ -6,20 +6,23 @@ import 'package:flutter/services.dart';
 import 'package:rhythmo/core/api/api_client.dart';
 import 'package:rhythmo/features/library/data/track_download.dart';
 import 'package:path_provider/path_provider.dart';
+import 'track.dart';
 
 /// Downloads into the app's cache as a `.part` file, checks that every byte
 /// arrived, then asks Android to add it to the device's music (Music/rhythmo)
 /// where local discovery finds it, so it plays offline. The partial file is
 /// always deleted, whether the download completed, failed or was cancelled.
-class AndroidTrackDownloader implements TrackDownloader {
+class AndroidTrackDownloader implements TrackDownloader, TrackSharer {
   AndroidTrackDownloader({
     Dio? dio,
     bool? android,
     Future<Directory> Function()? workDirectory,
     MethodChannel? channel,
+    Future<Directory> Function()? shareDirectory,
   })  : _dio = dio ?? Dio(),
         _android = android ?? Platform.isAndroid,
         _workDirectory = workDirectory ?? _defaultWorkDirectory,
+        _shareDirectory = shareDirectory ?? _defaultShareDirectory,
         _channel = channel ?? const MethodChannel(channelName);
 
   static const channelName = 'ir.mhdolatabadi.nafir/local_audio';
@@ -28,6 +31,10 @@ class AndroidTrackDownloader implements TrackDownloader {
   final bool _android;
   final Future<Directory> Function() _workDirectory;
   final MethodChannel _channel;
+  final Future<Directory> Function() _shareDirectory;
+
+  static Future<Directory> _defaultShareDirectory() async =>
+      Directory('${(await getTemporaryDirectory()).path}/rhythmo_share');
 
   static Future<Directory> _defaultWorkDirectory() async =>
       Directory('${(await getTemporaryDirectory()).path}/rhythmo_downloads');
@@ -97,6 +104,64 @@ class AndroidTrackDownloader implements TrackDownloader {
       } on FileSystemException {
         // The cache is cleared by the OS eventually.
       }
+    }
+  }
+
+  @override
+  bool get supportsSharing => _android;
+
+  @override
+  Future<void> shareAudio(
+    List<Track> tracks,
+    Future<DownloadLink> Function(Track track) getLink,
+  ) async {
+    if (!_android || tracks.isEmpty) return;
+    final root = await _shareDirectory();
+    await root.create(recursive: true);
+    final cutoff = DateTime.now().subtract(const Duration(days: 1));
+    await for (final entry in root.list(followLinks: false)) {
+      if (entry is Directory &&
+          (await entry.stat()).modified.isBefore(cutoff)) {
+        await entry.delete(recursive: true);
+      }
+    }
+    final batch = await root.createTemp('audio-');
+    try {
+      final entries = <Map<String, String>>[];
+      for (final (index, track) in tracks.indexed) {
+        final local = track.sourceUri;
+        final link = local == null ? await getLink(track) : null;
+        final name = (link?.fileName ?? track.fileName ?? track.title)
+            .replaceAll(RegExp(r'[\\/\x00-\x1f]'), '_')
+            .trim();
+        final item = await Directory('${batch.path}/$index').create();
+        final file = File(
+            '${item.path}/${name.isEmpty || name == '.' || name == '..' ? 'audio' : name}');
+        if (link != null) {
+          await _dio.downloadUri(
+            link.url,
+            file.path,
+            options: Options(
+                headers: {HttpHeaders.acceptEncodingHeader: 'identity'}),
+          );
+          if (track.sizeBytes > 0 && await file.length() != track.sizeBytes) {
+            throw const DownloadException(DownloadFailure.incomplete);
+          }
+        }
+        entries.add({
+          'path': file.path,
+          if (local != null) 'uri': local.toString(),
+          'mimeType': track.contentType,
+        });
+      }
+      await _channel.invokeMethod<void>('shareAudio', entries);
+    } catch (_) {
+      try {
+        await batch.delete(recursive: true);
+      } on FileSystemException {
+        // The OS may already have reclaimed the cache.
+      }
+      rethrow;
     }
   }
 

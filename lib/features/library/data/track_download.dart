@@ -1,4 +1,5 @@
 import 'package:rhythmo/core/api/api_client.dart';
+import 'track.dart';
 
 import 'track_download_stub.dart'
     if (dart.library.io) 'track_download_io.dart'
@@ -52,3 +53,12 @@ abstract interface class TrackDownloader {
 }
 
 TrackDownloader createTrackDownloader() => platform.createTrackDownloader();
+
+abstract interface class TrackSharer {
+  bool get supportsSharing;
+
+  Future<void> shareAudio(
+    List<Track> tracks,
+    Future<DownloadLink> Function(Track track) getLink,
+  );
+}

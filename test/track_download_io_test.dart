@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhythmo/core/api/api_client.dart';
+import 'package:rhythmo/features/library/data/track.dart';
 import 'package:rhythmo/features/library/data/track_download.dart';
 import 'package:rhythmo/features/library/data/track_download_io.dart';
 
@@ -89,6 +90,44 @@ void main() {
         onProgress: (r, t) => progress?.add((r, t)),
         cancelled: cancelled ?? Completer<void>().future,
       );
+
+  test('shares local audio and the original cloud file in one request',
+      () async {
+    final local = Track(
+      id: 'local',
+      title: 'Local',
+      fileName: 'Local.mp3',
+      contentType: 'audio/mpeg',
+      sizeBytes: 10,
+      sourceUri: Uri.parse('content://media/external/audio/media/9'),
+    );
+    final cloud = Track(
+      id: 'cloud',
+      title: 'Cloud',
+      contentType: 'audio/mpeg',
+      sizeBytes: body.length,
+    );
+    final requested = <String>[];
+    final entries = <Map<Object?, Object?>>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'shareAudio');
+      entries.addAll((call.arguments as List).cast<Map<Object?, Object?>>());
+      return null;
+    });
+    final sharer =
+        AndroidTrackDownloader(android: true, shareDirectory: () async => work);
+    await sharer.shareAudio([local, cloud], (track) async {
+      requested.add(track.id);
+      return link();
+    });
+
+    expect(requested, ['cloud']);
+    expect(entries.first['uri'], local.sourceUri.toString());
+    expect(entries.first['path'], endsWith('/Local.mp3'));
+    expect(entries.last['path'], endsWith('/My_Song.mp3'));
+    expect(await File(entries.last['path']! as String).readAsBytes(), body);
+  });
 
   test('saves the exact bytes under the filename and cleans up', () async {
     final progress = <(int, int)>[];

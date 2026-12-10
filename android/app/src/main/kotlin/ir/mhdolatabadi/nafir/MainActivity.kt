@@ -3,6 +3,7 @@ package ir.mhdolatabadi.nafir
 import android.Manifest
 import android.app.Activity
 import android.app.RecoverableSecurityException
+import android.content.ClipData
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
@@ -20,12 +21,15 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+
+class AudioShareFileProvider : FileProvider()
 
 // Shares the Flutter engine with audio_service's background playback service,
 // so music keeps playing and responds to media controls with the app closed.
@@ -176,6 +180,7 @@ class MainActivity : AudioServiceActivity() {
                     result,
                 )
                 "deleteAudio" -> handleDeleteAudio(call.argument<String>("uri"), result)
+                "shareAudio" -> shareAudio(call.arguments as? List<*>, result)
                 "saveAudio" -> handleSaveAudio(
                     call.argument<String>("path"),
                     call.argument<String>("fileName"),
@@ -185,6 +190,62 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun shareAudio(entries: List<*>?, result: MethodChannel.Result) {
+        if (entries.isNullOrEmpty()) {
+            result.error("INVALID_ARGUMENT", "No audio files to share.", null)
+            return
+        }
+        Thread {
+            try {
+                val root = File(cacheDir, "rhythmo_share").canonicalFile
+                val files = ArrayList<Uri>()
+                val mimeTypes = mutableSetOf<String>()
+                for (entry in entries) {
+                    val item = entry as? Map<*, *> ?: error("Invalid share item.")
+                    val file = File(item["path"] as String).canonicalFile
+                    require(file.path.startsWith(root.path + File.separator))
+                    val source = (item["uri"] as? String)?.let(Uri::parse)
+                    if (source != null) {
+                        require(source.scheme == "content")
+                        val input = contentResolver.openInputStream(source)
+                            ?: throw FileNotFoundException()
+                        input.use { stream ->
+                            file.outputStream().use { output -> stream.copyTo(output) }
+                        }
+                    }
+                    require(file.isFile && file.length() > 0)
+                    mimeTypes.add((item["mimeType"] as? String)
+                        ?.takeIf { it.startsWith("audio/") } ?: "audio/*")
+                    files.add(FileProvider.getUriForFile(this, "$packageName.audio-share", file))
+                }
+                val mime = mimeTypes.singleOrNull() ?: "audio/*"
+                val clip = ClipData("Audio", arrayOf(mime), ClipData.Item(files.first()))
+                for (uri in files.drop(1)) clip.addItem(ClipData.Item(uri))
+                val intent = Intent(if (files.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE)
+                    .setType(mime)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                intent.clipData = clip
+                if (files.size == 1) {
+                    intent.putExtra(Intent.EXTRA_STREAM, files.single())
+                } else {
+                    intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, files)
+                }
+                runOnUiThread {
+                    try {
+                        startActivity(Intent.createChooser(intent, null))
+                        result.success(null)
+                    } catch (_: Exception) {
+                        result.error("SHARE_FAILED", "Could not open Android sharing.", null)
+                    }
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    result.error("SHARE_FAILED", "Could not prepare audio files.", null)
+                }
+            }
+        }.start()
     }
 
     private fun handleReadArtwork(value: String?, result: MethodChannel.Result) {
