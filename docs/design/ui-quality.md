@@ -18,7 +18,7 @@ pixel-perfect reference for every screen.
 | Admin and social | Admin landing, account lookup, reviews/reports, quota and archive, public profile editing, activity and notifications | Admin landing and publication queue rendered with fake data. Public profile rendered in Chromium. Protected moderation, report confirmation, activity and permission variants have source/test coverage, without production account data. |
 | Public site | Landing, shared playlist, collection, song, artists, albums, profile, privacy, deletion and missing page | Real Go handlers rendered at 360 and 1280 CSS px with local fonts and logo. The checks cover horizontal overflow, width limit, selected 48 px targets and initial keyboard focus. |
 
-The screenshot suite renders 27 cases, including sixteen dedicated review
+The screenshot suite renders 29 cases, including eighteen dedicated review
 images. It uses Flutter's test renderer. Native OS UI, browser-only branches,
 accessibility devices, dark/light combinations and every data state are not
 implied by a passing screenshot test.
@@ -101,3 +101,25 @@ symlink inside the local build output. Run
 `CHROME_PATH=/path/to/chromium node tool/profile_web_startup.cjs http://127.0.0.1:37375/app/`
 with Playwright available on `NODE_PATH`. Record any hardware or network
 changes before comparing times.
+
+## Audit follow-up
+
+- Secondary tab settings and the storage and profile report screens use a
+  centered viewport. Song reports use the same content cap as the admin
+  landing and publication review. Review images include the tab editor and
+  refreshed publication queue.
+- Public song pages place the audio control before the full title. The
+  long-title browser fixture checks that the player is above 480 CSS px at
+  both supported test widths.
+- Library rows and artist/album lists subscribe to track identity changes.
+  The controller test sends ten position events and observes no row-state
+  notifications during those events. Progress controls still use playback
+  updates.
+- Cover widgets request a native decode sized to their layout and device
+  pixel ratio. The regression checks a 48 px cover at 2× and preserves the
+  fallback. Real-device frame and peak-memory measurements remain open.
+- Web code for the admin screen loads on first use. The main release script
+  changed from 4,860,522 to 4,814,183 raw bytes and from 1,338,736 to
+  1,330,692 gzip bytes. The bootstrap grew by 53 gzip bytes, so their
+  combined startup cost fell by 7,991 gzip bytes. CanvasKit sizes are
+  unchanged. This measures payload, not a guaranteed startup time gain.

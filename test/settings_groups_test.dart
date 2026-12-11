@@ -1,3 +1,5 @@
+import 'package:rhythmo/app/app_preferences.dart';
+import 'package:rhythmo/features/settings/presentation/appearance_settings_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,4 +73,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('tab management keeps the same centered content cap',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final preferences = AppPreferencesController(
+      store: MemoryAppPreferencesStore(),
+    );
+    addTearDown(preferences.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: ManageTabsScreen(preferences: preferences),
+    ));
+    final list = tester.getRect(find.byType(ReorderableListView));
+    expect(list.width, 720);
+    expect(list.center.dx, 720);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -1,3 +1,5 @@
+import 'package:rhythmo/core/design/tokens.dart';
+import 'package:rhythmo/core/design/components/page_body.dart';
 import 'package:flutter/material.dart';
 import 'package:rhythmo/core/api/api_client.dart';
 import 'package:rhythmo/core/format_size.dart';
@@ -88,61 +90,64 @@ class _StorageRequestsScreenState extends State<StorageRequestsScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('درخواست‌های فضای بیشتر')),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (_loading) const LinearProgressIndicator(),
-            if (_error case final error?)
-              Text(error, style: TextStyle(color: theme.colorScheme.error)),
-            if (!_loading && _error == null && _requests.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Text('درخواستی در انتظار نیست.',
-                    textAlign: TextAlign.center),
-              ),
-            for (final item in _requests)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(item.email, style: theme.textTheme.titleSmall),
-                      const SizedBox(height: 4),
-                      Text(
-                          'درخواست ${formatSize(item.request.requestedBytes)}، '
-                          'مصرف ${formatSize(item.usedBytes)} از ${formatSize(item.quotaBytes)}'),
-                      if (item.request.reason.isNotEmpty) ...[
+      body: RhythmoPageBody(
+        maxWidth: RhythmoSpace.pageWidth,
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.all(RhythmoSpace.lg),
+            children: [
+              if (_loading) const LinearProgressIndicator(),
+              if (_error case final error?)
+                Text(error, style: TextStyle(color: theme.colorScheme.error)),
+              if (!_loading && _error == null && _requests.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Text('درخواستی در انتظار نیست.',
+                      textAlign: TextAlign.center),
+                ),
+              for (final item in _requests)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(item.email, style: theme.textTheme.titleSmall),
                         const SizedBox(height: 4),
-                        Text(item.request.reason,
-                            style: theme.textTheme.bodySmall),
-                      ],
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton(
-                            onPressed: _saving == null
-                                ? () => _decide(item, false)
-                                : null,
-                            child: const Text('رد'),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton(
-                            onPressed: _saving == null
-                                ? () => _decide(item, true)
-                                : null,
-                            child: const Text('پذیرفتن'),
-                          ),
+                        Text(
+                            'درخواست ${formatSize(item.request.requestedBytes)}، '
+                            'مصرف ${formatSize(item.usedBytes)} از ${formatSize(item.quotaBytes)}'),
+                        if (item.request.reason.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(item.request.reason,
+                              style: theme.textTheme.bodySmall),
                         ],
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: _saving == null
+                                  ? () => _decide(item, false)
+                                  : null,
+                              child: const Text('رد'),
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton(
+                              onPressed: _saving == null
+                                  ? () => _decide(item, true)
+                                  : null,
+                              child: const Text('پذیرفتن'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

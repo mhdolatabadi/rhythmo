@@ -116,7 +116,8 @@ class _SongReportsScreenState extends State<SongReportsScreen> {
           child: SafeArea(
               child: Center(
                   child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 900),
+                      constraints: const BoxConstraints(
+                          maxWidth: RhythmoSpace.pageWidth),
                       child: _loading
                           ? const Center(child: CircularProgressIndicator())
                           : ListView(

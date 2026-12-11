@@ -1,7 +1,8 @@
 import 'package:rhythmo/core/design/design.dart';
 import 'package:rhythmo/features/feedback/feedback_api.dart';
 import 'package:rhythmo/features/admin/data/admin_account.dart';
-import 'package:rhythmo/features/admin/presentation/admin_screen.dart';
+import 'package:rhythmo/features/admin/presentation/admin_screen.dart'
+    deferred as admin;
 import 'package:flutter/material.dart';
 import 'package:rhythmo/features/social/presentation/social_scope.dart';
 import 'package:rhythmo/features/feedback/feedback_screen.dart';
@@ -276,8 +277,24 @@ class _AuthGateState extends State<AuthGate> {
                       )),
               onAdmin: controller.user!.isAdmin && widget.adminApi != null
                   ? () async {
+                      try {
+                        await admin.loadLibrary();
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(const SnackBar(
+                            content:
+                                Text('پنل مدیریت باز نشد. دوباره امتحان کنید.'),
+                          ));
+                        }
+                        return;
+                      }
+                      if (!context.mounted ||
+                          controller.user?.isAdmin != true) {
+                        return;
+                      }
                       await Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => AdminScreen(
+                        builder: (_) => admin.AdminScreen(
                           api: widget.adminApi!,
                           token: () => controller.token,
                         ),

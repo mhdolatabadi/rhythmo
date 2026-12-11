@@ -139,6 +139,21 @@ void main() {
     player = PlayerController(api: api, engine: engine, token: () => 'tok');
   });
 
+  test('current-track listeners only fire when the row identity changes',
+      () async {
+    final changes = <String?>[];
+    player.currentTrackChanges.addListener(() => changes.add(player.track?.id));
+    await player.playFrom([_a, _b], 0);
+    for (var seconds = 1; seconds <= 10; seconds++) {
+      engine.positionCtl.add(Duration(seconds: seconds));
+    }
+    expect(player.position, const Duration(seconds: 10));
+    expect(changes, ['a']);
+
+    await player.playFrom([_a, _b], 1);
+    expect(changes, ['a', 'b']);
+  });
+
   test('rewriting a playing device file releases it and restores its queue',
       () async {
     final local = _a.withDeviceCopy(Uri.parse('content://media/audio/1'));

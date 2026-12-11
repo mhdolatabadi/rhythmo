@@ -1,3 +1,4 @@
+import 'package:rhythmo/core/design/components/page_body.dart';
 import 'package:rhythmo/features/settings/presentation/settings_group.dart';
 import 'package:rhythmo/core/design/design.dart';
 import 'package:flutter/material.dart';
@@ -55,14 +56,14 @@ class ManageTabsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('مدیریت تب‌ها')),
-        body: RhythmoBackdrop(
+        body: RhythmoPageBody(
             child: ListenableBuilder(
                 listenable: preferences,
                 builder: (context, _) {
                   final settings = preferences.value;
                   return ReorderableListView.builder(
-                      padding: EdgeInsets.only(
-                          bottom: 24 + MediaQuery.paddingOf(context).bottom),
+                      padding: const EdgeInsets.fromLTRB(RhythmoSpace.lg,
+                          RhythmoSpace.sm, RhythmoSpace.lg, RhythmoSpace.xxl),
                       buildDefaultDragHandles: false,
                       itemCount: settings.order.length,
                       onReorderItem: (oldIndex, newIndex) {

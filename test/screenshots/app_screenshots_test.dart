@@ -205,6 +205,17 @@ Future<void> _openAdmin(WidgetTester tester) async {
 
 final List<_Scene> _reviewScenes = [
   ('settings', false, (t) => _go(t, 'حساب')),
+  (
+    'manage-tabs',
+    false,
+    (t) async {
+      await _go(t, 'حساب');
+      final tile = find.text('مدیریت تب‌ها');
+      await t.scrollUntilVisible(tile, 300,
+          scrollable: find.byType(Scrollable).first);
+      await t.tap(tile);
+    }
+  ),
   ('search-actions', false, _searchActions),
   ('admin', false, _openAdmin),
   (

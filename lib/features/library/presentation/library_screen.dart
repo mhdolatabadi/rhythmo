@@ -1583,7 +1583,7 @@ class _TrackGroupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([library, player]),
+      listenable: Listenable.merge([library, player.currentTrackChanges]),
       builder: (context, _) {
         final all = tracks();
         final group = groupWithKey(
@@ -2381,7 +2381,8 @@ class _TrackListState extends State<_TrackList> {
       );
 
   Widget _trackRows(List<Track> tracks) => ListenableBuilder(
-        listenable: Listenable.merge([widget.player, widget.player.favorites]),
+        listenable: Listenable.merge(
+            [widget.player.currentTrackChanges, widget.player.favorites]),
         builder: (context, _) => SliverList.separated(
           itemCount: tracks.length,
           separatorBuilder: (_, __) => const _RowHairline(),
@@ -2448,8 +2449,10 @@ class _TrackListState extends State<_TrackList> {
               ),
               if (_sessionOpenTopics.contains(topic.key))
                 ListenableBuilder(
-                  listenable: Listenable.merge(
-                      [widget.player, widget.player.favorites]),
+                  listenable: Listenable.merge([
+                    widget.player.currentTrackChanges,
+                    widget.player.favorites
+                  ]),
                   builder: (context, _) => SliverPadding(
                     padding: const EdgeInsetsDirectional.only(start: 16),
                     sliver: SliverList.separated(

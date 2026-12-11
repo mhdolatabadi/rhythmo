@@ -189,6 +189,17 @@ class PlayerController extends ChangeNotifier {
   bool get restored => _restored;
   bool get shuffle => _shuffle;
   QueueRepeat get repeat => _repeat;
+  final _currentTrackId = ValueNotifier<String?>(null);
+
+  /// For lists that only need to know which row is the current track.
+  Listenable get currentTrackChanges => _currentTrackId;
+
+  @override
+  void notifyListeners() {
+    _currentTrackId.value = track?.id;
+    super.notifyListeners();
+  }
+
   PlayerStatus get status => _status;
 
   /// The browser blocked audio until the listener taps play (web autoplay
@@ -1193,6 +1204,7 @@ class PlayerController extends ChangeNotifier {
     }
     _clearSleep(restoreVolume: false);
     _engine.dispose();
+    _currentTrackId.dispose();
     favorites.dispose();
     equalizer?.dispose();
     super.dispose();

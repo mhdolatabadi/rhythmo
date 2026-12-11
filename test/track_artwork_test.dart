@@ -106,8 +106,8 @@ void main() {
             ),
           ),
         );
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(640, 1280);
+    tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(app());
@@ -115,6 +115,10 @@ void main() {
     pending.complete(picture);
     await tester.pumpAndSettle();
     expect(find.byType(Image), findsOneWidget);
+    final image = tester.widget<Image>(find.byType(Image)).image as ResizeImage;
+    expect(image.width, 96);
+    expect(image.height, 96);
+    expect(image.policy, ResizeImagePolicy.fit);
     expect(tester.getSize(find.byType(TrackCover)), const Size(48, 48));
     expect(tester.takeException(), isNull);
     controller.dispose();

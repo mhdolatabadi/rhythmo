@@ -48,6 +48,11 @@ const { chromium } = require('playwright');
         assert.ok(bounds.scroll <= width, `${file} overflows at ${width}: ${bounds.scroll}`);
         assert.ok(bounds.main <= 960, `${file} exceeds the content cap`);
         assert.ok(bounds.targets.every((height) => height >= 48), `${file} has a short touch target`);
+        if (file === 'song.html') {
+          const player = await page.locator('audio.player').boundingBox();
+          assert.ok(player && player.y + player.height <= 480,
+            `Song playback should be reachable above 480px at ${width}px`);
+        }
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'solid');
         await page.screenshot({ path: path.join(dir, `${file}-${width}.png`), fullPage: true });
