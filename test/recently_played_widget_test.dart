@@ -382,7 +382,7 @@ void main() {
       // and «کلاسیکهای» without ZWNJ the popular «کلاسیک‌های».
       await tester.enterText(_searchField, 'کلاسیک طولانی');
       await tester.pumpAndSettle();
-      expect(find.text('آهنگ‌ها'), findsOneWidget);
+      expect(find.text('آهنگ‌های من'), findsOneWidget);
       expect(find.text('فهرست‌های پخش من'), findsOneWidget);
       expect(find.text('موسيقي كلاسيك $_longPersian'), findsOneWidget);
       expect(find.text('كلاسيك $_longPersian'), findsOneWidget);
