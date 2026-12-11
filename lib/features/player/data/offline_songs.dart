@@ -19,9 +19,11 @@ class OfflineSongs extends ChangeNotifier with QuietAfterDispose {
   OfflineSongs({
     required OfflineSongStore store,
     required Future<Uri> Function(Track track) link,
+    this.onStorageChanged,
   })  : _store = store,
         _link = link;
 
+  final VoidCallback? onStorageChanged;
   final OfflineSongStore _store;
   final Future<Uri> Function(Track track) _link;
 
@@ -47,6 +49,7 @@ class OfflineSongs extends ChangeNotifier with QuietAfterDispose {
     try {
       await _store.keep(track, await _link(track));
       _kept = {..._kept, track.id};
+      onStorageChanged?.call();
       return true;
     } catch (error) {
       debugPrint('Could not keep for offline: $error');
@@ -64,6 +67,7 @@ class OfflineSongs extends ChangeNotifier with QuietAfterDispose {
       debugPrint('Could not forget an offline song: $error');
     }
     _kept = {..._kept}..remove(track.id);
+    onStorageChanged?.call();
     notifyListeners();
   }
 }

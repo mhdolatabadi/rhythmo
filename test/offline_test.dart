@@ -521,6 +521,24 @@ void main() {
       expect(playback.canPlay(cloud), isTrue);
     });
 
+    test('a removed cached file is excluded from subsequent playback',
+        () async {
+      final network = NetworkStatus()..reportFailure();
+      var cached = true;
+      final playback =
+          OfflinePlayback(network: network, isCached: (_) async => cached);
+      expect(await playback.playableTracks([cloud, local]), [cloud, local]);
+
+      cached = false;
+      expect(await playback.playableTracks([cloud, local]), [local]);
+      expect(playback.availability(cloud), PlaybackAvailability.needsInternet);
+
+      cached = true;
+      playback.invalidate();
+      expect(playback.availability(cloud), PlaybackAvailability.checking);
+      expect(await playback.playableTracks([cloud]), [cloud]);
+    });
+
     test('offline, only songs on the device or kept whole play', () async {
       final network = NetworkStatus(schedule: (_, __) => () {});
       var cached = false;
