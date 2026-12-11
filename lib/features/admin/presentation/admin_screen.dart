@@ -133,18 +133,6 @@ class _AdminScreenState extends State<AdminScreen> {
                           return null;
                         })),
                 actions: [
-                  if (widget.api is FeedbackApi)
-                    IconButton(
-                        tooltip: 'پیام‌های کاربران',
-                        icon: const Icon(Icons.inbox_outlined),
-                        onPressed: _forbidden
-                            ? null
-                            : () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                    builder: (_) => FeedbackScreen(
-                                        api: widget.api as FeedbackApi,
-                                        token: widget.token,
-                                        admin: true)))),
                   TextButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('انصراف')),
@@ -292,6 +280,12 @@ class _AdminScreenState extends State<AdminScreen> {
                           RhythmoIcons.shieldCheck,
                           () => PublicationReviewScreen(
                               api: widget.api, token: widget.token)),
+                      if (widget.api case final FeedbackApi api)
+                        _tool(
+                            'پیام‌های کاربران',
+                            Icons.inbox_outlined,
+                            () => FeedbackScreen(
+                                api: api, token: widget.token, admin: true)),
                       if (widget.api case final StorageRequestApi api)
                         _tool(
                             'درخواست‌های فضای بیشتر',

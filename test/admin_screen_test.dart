@@ -8,6 +8,26 @@ import 'package:rhythmo/features/admin/data/admin_account.dart';
 import 'package:rhythmo/features/admin/presentation/admin_screen.dart';
 import 'package:rhythmo/features/admin/presentation/publication_review_screen.dart';
 import 'package:rhythmo/features/auth/data/auth_models.dart';
+import 'package:rhythmo/features/feedback/feedback_api.dart';
+
+import 'feedback_screen_test.dart' show FeedbackFake;
+
+class FakeAdminWithInbox extends FakeAdminApi implements FeedbackApi {
+  final _feedback = FeedbackFake();
+
+  @override
+  Future<List<Map<String, dynamic>>> feedbackInbox(String token) =>
+      _feedback.feedbackInbox(token);
+
+  @override
+  Future<void> resolveFeedback(String token, String id) =>
+      _feedback.resolveFeedback(token, id);
+
+  @override
+  Future<void> submitFeedback(
+          String token, String kind, String subject, String body) =>
+      _feedback.submitFeedback(token, kind, subject, body);
+}
 
 class FakeAdminApi implements AdminApi, AdminQuotaApi {
   int quota = 1 << 30;
@@ -91,6 +111,20 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('admin opens user messages directly from the tools',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pump(tester, FakeAdminWithInbox());
+
+    await tester.tap(find.text('پیام‌های کاربران'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('مشکل پخش'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('admin increases capacity with Persian digits on a narrow phone',
       (tester) async {
