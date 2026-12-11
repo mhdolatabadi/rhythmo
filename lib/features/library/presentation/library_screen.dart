@@ -1273,6 +1273,7 @@ class _LibraryScreenState extends State<LibraryScreen>
         changes: _libraryChanges,
         tracks: _unifiedTracks,
         libraryTracks: _unifiedTracks,
+        sync: widget.sync,
         onOpenLibrary: () {
           _tabs.index = _visibleTabs.indexOf(LibraryTab.tracks);
           _selectDestination(DockDestination.library);
@@ -2766,8 +2767,10 @@ class _TrackRow extends StatelessWidget {
         ?.copyWith(color: colors.onSurfaceVariant, height: 1.3);
     // Offline, a cloud song not kept on this device is dimmed, and a tap
     // says why instead of failing in the player (#405).
-    final playable =
-        OfflinePlaybackScope.maybeOf(context)?.canPlay(track) ?? true;
+    final availability =
+        OfflinePlaybackScope.maybeOf(context)?.availability(track) ??
+            PlaybackAvailability.ready;
+    final playable = availability == PlaybackAvailability.ready;
     final row = _buildRow(
         context,
         theme,
@@ -2778,15 +2781,17 @@ class _TrackRow extends StatelessWidget {
             ? onTap
             : () => ScaffoldMessenger.maybeOf(context)
               ?..hideCurrentSnackBar()
-              ..showSnackBar(
-                  const SnackBar(content: Text(offlineUnavailableMessage))),
-        offlineUnavailable: !playable);
+              ..showSnackBar(SnackBar(
+                  content: Text(availability == PlaybackAvailability.checking
+                      ? offlineCheckingMessage
+                      : offlineUnavailableMessage))),
+        availability: availability);
     return playable ? row : Opacity(opacity: 0.8, child: row);
   }
 
   Widget _buildRow(BuildContext context, ThemeData theme, ColorScheme colors,
       String? artist, TextStyle? secondary, VoidCallback onTap,
-      {required bool offlineUnavailable}) {
+      {required PlaybackAvailability availability}) {
     final wide = MediaQuery.sizeOf(context).width >= 920;
     return CallbackShortcuts(
       bindings: {
@@ -2873,7 +2878,10 @@ class _TrackRow extends StatelessWidget {
                   children: [
                     TrackSyncMark(
                         location: locationOf(track),
-                        offlineUnavailable: offlineUnavailable),
+                        offlineUnavailable:
+                            availability == PlaybackAvailability.needsInternet,
+                        offlineChecking:
+                            availability == PlaybackAvailability.checking),
                     Flexible(
                       child: Text(
                         artist == null || artist.isEmpty
@@ -2957,14 +2965,22 @@ class TrackSyncMark extends StatelessWidget {
     super.key,
     required this.location,
     this.offlineUnavailable = false,
+    this.offlineChecking = false,
   });
 
   final TrackLocation location;
   final bool offlineUnavailable;
+  final bool offlineChecking;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    if (offlineChecking) {
+      return const Padding(
+        padding: EdgeInsetsDirectional.only(end: RhythmoSpace.xs),
+        child: Text('در حال بررسی'),
+      );
+    }
     if (offlineUnavailable) {
       return Padding(
         padding: const EdgeInsetsDirectional.only(end: RhythmoSpace.xs),
@@ -3598,6 +3614,7 @@ class LibrarySearchScreen extends StatefulWidget {
     required this.libraryTracks,
     this.libraryRows,
     this.onOpenLibrary,
+    this.sync,
     required this.player,
     this.playlists,
     this.onSharedSaved,
@@ -3612,6 +3629,7 @@ class LibrarySearchScreen extends StatefulWidget {
   /// Returns from header-launched search to the primary library.
   final VoidCallback? onBack;
   final VoidCallback? onOpenLibrary;
+  final LibrarySyncController? sync;
 
   /// گنجینه, for «داغ در گنجینه» and matching public songs.
   final StoreController? store;
@@ -3932,9 +3950,21 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
               _ResultsHeader(
                 title: 'آهنگ‌های من',
                 count: tracks.length,
-                onShuffle: () {
+                onShuffle: () async {
+                  final offline = OfflinePlaybackScope.maybeOf(context);
+                  final playable = offline == null
+                      ? tracks
+                      : await offline.playableTracks(tracks);
+                  if (!context.mounted) return;
+                  if (playable.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content:
+                          Text('نتیجه‌ای برای پخش بدون اینترنت آماده نیست.'),
+                    ));
+                    return;
+                  }
                   _remember();
-                  widget.player.playShuffled(tracks);
+                  await widget.player.playShuffled(playable);
                 },
               ),
               widget.libraryRows?.call(tracks, _remember) ??
@@ -3989,8 +4019,28 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
                       builder: (context, _) {
                         final store = widget.store!;
                         final saving = store.isSaving(track);
+                        final sync = widget.sync;
+                        final offline = OfflineSongsScope.maybeOf(context);
+                        final download = sync?.downloadsToDevice == true;
+                        final messenger = ScaffoldMessenger.of(context);
                         void save() => saveStoreSong(context, store, track,
-                            onOpenLibrary: widget.onOpenLibrary);
+                            onOpenLibrary: widget.onOpenLibrary,
+                            offlineLabel: download
+                                ? 'دانلود روی دستگاه'
+                                : 'ذخیره برای آفلاین',
+                            onPrepareOffline: download
+                                ? sync!.download
+                                : offline == null
+                                    ? null
+                                    : (copy) async {
+                                        final kept = await offline.keep(copy);
+                                        if (messenger.mounted) {
+                                          messenger.showSnackBar(SnackBar(
+                                              content: Text(kept
+                                                  ? 'برای پخش بدون اینترنت ذخیره شد.'
+                                                  : 'ذخیره برای آفلاین ممکن نشد.')));
+                                        }
+                                      });
                         return Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [

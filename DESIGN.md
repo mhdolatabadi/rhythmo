@@ -281,8 +281,7 @@ height; Arabic-script marks must not collide.
     name; the others show only their icon, each a 48px target. The pill is
     flat and opaque, not blurred. Guests get the same dock with خانه،
     گنجینه and ورود.
-  - **خانه:** greets, then three small chips right under the greeting for
-    محبوب‌ها، گنجینه and «این آهنگ چیه؟», then «ادامه بده». It also shows the newest tracks
+  - **خانه:** puts «افزودن موسیقی» for an empty library or «ادامه بده» for a returning listener first. Discovery shortcuts follow. It also shows the newest tracks
     and what was played lately. It is capped at 880px like the library.
   - **موسیقی من:** its tabs hold پسندیده‌ها, and the «+» add button lives
     only here.
