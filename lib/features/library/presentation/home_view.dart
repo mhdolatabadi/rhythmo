@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:rhythmo/core/design/design.dart';
+import 'package:rhythmo/core/offline/offline_playback.dart';
 import 'package:rhythmo/core/persian_digits.dart';
 import 'package:rhythmo/core/widgets/rhythmo_icons.dart';
 import 'package:rhythmo/features/for_you/application/for_you_controller.dart';
@@ -46,6 +47,7 @@ class HomeView extends StatelessWidget {
     required this.changes,
     required this.tracks,
     required this.onAddMusic,
+    this.onOpenLibrary,
     this.recent,
     this.forYou,
     this.notifications,
@@ -65,6 +67,7 @@ class HomeView extends StatelessWidget {
   final Listenable changes;
   final List<Track> Function() tracks;
   final VoidCallback onAddMusic;
+  final VoidCallback? onOpenLibrary;
   final RecentlyPlayedController? recent;
 
   /// «برای تو»: smart playlists and daily mixes (#226); null hides it.
@@ -87,6 +90,42 @@ class HomeView extends StatelessWidget {
 
   /// Opens a channel by its share token, from one of its notices.
   final ValueChanged<String>? onOpenChannel;
+
+  Future<void> _play(BuildContext context, List<Track> tracks, int index,
+      {bool resume = false}) async {
+    final track = tracks[index];
+    final offline = OfflinePlaybackScope.maybeOf(context);
+    if (offline == null || !offline.offline) {
+      if (resume) {
+        await player.toggle();
+      } else {
+        await player.playFrom(tracks, index);
+      }
+      return;
+    }
+    final playable = await offline.playableTracks(tracks);
+    if (!context.mounted) return;
+    final start = playable.indexWhere((candidate) => candidate.id == track.id);
+    if (start < 0) {
+      final open = onOpenLibrary;
+      final width = MediaQuery.sizeOf(context).width;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          width: width >= 640 ? 560 : null,
+          content: const Text(offlineUnavailableMessage),
+          action: open == null
+              ? null
+              : SnackBarAction(label: 'موسیقی من', onPressed: open),
+        ));
+      return;
+    }
+    if (resume && player.track?.id == track.id) {
+      await player.toggle();
+    } else {
+      await player.playFrom(playable, start);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -150,9 +189,17 @@ class HomeView extends StatelessWidget {
                     _ResumeCard(
                       track: resume,
                       player: player,
-                      onPlay: () => player.track?.id == resume.id
-                          ? player.toggle()
-                          : player.playFrom(played, 0),
+                      onPlay: () {
+                        final current = player.track?.id == resume.id;
+                        if (current &&
+                            (player.status == PlayerStatus.playing ||
+                                player.status == PlayerStatus.buffering)) {
+                          player.toggle();
+                        } else {
+                          _play(context, current ? [resume] : played, 0,
+                              resume: current);
+                        }
+                      },
                     ),
                   if (discover.isNotEmpty) ...[
                     const SizedBox(height: RhythmoSpace.lg),
@@ -207,7 +254,7 @@ class HomeView extends StatelessWidget {
                             const SizedBox(width: RhythmoSpace.sm),
                         itemBuilder: (context, index) => _ShelfItem(
                           track: newest[index],
-                          onTap: () => player.playFrom(newest, index),
+                          onTap: () => _play(context, newest, index),
                         ),
                       ),
                     ),
@@ -225,7 +272,7 @@ class HomeView extends StatelessWidget {
                         itemBuilder: (context, index) => _ShelfItem(
                           track: played[index],
                           size: _ShelfItem.railSize,
-                          onTap: () => player.playFrom(played, index),
+                          onTap: () => _play(context, played, index),
                         ),
                       ),
                     ),
