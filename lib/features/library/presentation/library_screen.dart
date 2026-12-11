@@ -64,6 +64,33 @@ import 'package:rhythmo/features/store/application/store_controller.dart';
 import 'package:rhythmo/features/notifications/application/notifications_controller.dart';
 import 'package:rhythmo/features/notifications/presentation/notifications_screen.dart';
 
+Future<void> _playLibraryTracks(
+  BuildContext context,
+  PlayerController player,
+  List<Track> tracks, {
+  bool shuffle = false,
+  VoidCallback? onReady,
+}) async {
+  if (tracks.isEmpty) return;
+  final offline = OfflinePlaybackScope.maybeOf(context);
+  final playable =
+      offline?.offline == true ? await offline!.playableTracks(tracks) : tracks;
+  if (!context.mounted) return;
+  if (playable.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content:
+          Text('آهنگی برای پخش بدون اینترنت آماده نیست. اینترنت را وصل کن.'),
+    ));
+    return;
+  }
+  onReady?.call();
+  if (shuffle) {
+    await player.playShuffled(playable);
+  } else {
+    await player.playFrom(playable, 0);
+  }
+}
+
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({
     super.key,
@@ -419,7 +446,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     if (widget.library.tracks.isEmpty) await widget.library.load();
     if (!mounted) return;
     final tracks = _unifiedTracks();
-    if (tracks.isNotEmpty) await widget.player.playShuffled(tracks);
+    await _playLibraryTracks(context, widget.player, tracks, shuffle: true);
   }
 
   @override
@@ -1656,14 +1683,15 @@ class _TrackGroupScreen extends StatelessWidget {
                                     children: [
                                       FilledButton.icon(
                                         style: rhythmoPlayStyle(context),
-                                        onPressed: () =>
-                                            player.playFrom(groupTracks, 0),
+                                        onPressed: () => _playLibraryTracks(
+                                            context, player, groupTracks),
                                         icon: const Icon(RhythmoIcons.playFill),
                                         label: const Text('پخش همه'),
                                       ),
                                       OutlinedButton.icon(
-                                        onPressed: () =>
-                                            player.playShuffled(groupTracks),
+                                        onPressed: () => _playLibraryTracks(
+                                            context, player, groupTracks,
+                                            shuffle: true),
                                         icon: const Icon(RhythmoIcons.shuffle),
                                         label: const Text('پخش تصادفی'),
                                       ),
@@ -1837,10 +1865,8 @@ class _TrackListState extends State<_TrackList> {
               tooltip: 'پخش انتخاب‌شده‌ها',
               onPressed: selected.isEmpty
                   ? null
-                  : () {
-                      widget.player.playFrom(selected, 0);
-                      setState(_selectedIds.clear);
-                    },
+                  : () => _playLibraryTracks(context, widget.player, selected,
+                      onReady: () => setState(_selectedIds.clear)),
               icon: const Icon(RhythmoIcons.playFill),
             ),
             if (single != null)
@@ -2027,7 +2053,7 @@ class _TrackListState extends State<_TrackList> {
     final messenger = ScaffoldMessenger.of(context);
     final playing = widget.player.track != null;
     if (!playing) {
-      await widget.player.playFrom(tracks, 0);
+      await _playLibraryTracks(context, widget.player, tracks);
       return;
     }
     // «پخش بعدی» puts each one right after the current song, so going
@@ -2419,8 +2445,11 @@ class _TrackListState extends State<_TrackList> {
               if (!widget.filterable)
                 _PlayAllHeader(
                   count: tracks.length,
-                  onPlay: () => widget.player.playFrom(tracks, 0),
-                  onShuffle: () => widget.player.playShuffled(tracks),
+                  onPlay: () =>
+                      _playLibraryTracks(context, widget.player, tracks),
+                  onShuffle: () => _playLibraryTracks(
+                      context, widget.player, tracks,
+                      shuffle: true),
                 )
               else ...[
                 _TrackListHeader(
@@ -2429,7 +2458,8 @@ class _TrackListState extends State<_TrackList> {
                   onSort: _setSort,
                   onShuffle: tracks.isEmpty
                       ? null
-                      : () => widget.player.playShuffled(tracks),
+                      : () => _playLibraryTracks(context, widget.player, tracks,
+                          shuffle: true),
                 ),
               ],
             ],
@@ -3950,22 +3980,9 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
               _ResultsHeader(
                 title: 'آهنگ‌های من',
                 count: tracks.length,
-                onShuffle: () async {
-                  final offline = OfflinePlaybackScope.maybeOf(context);
-                  final playable = offline == null
-                      ? tracks
-                      : await offline.playableTracks(tracks);
-                  if (!context.mounted) return;
-                  if (playable.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content:
-                          Text('نتیجه‌ای برای پخش بدون اینترنت آماده نیست.'),
-                    ));
-                    return;
-                  }
-                  _remember();
-                  await widget.player.playShuffled(playable);
-                },
+                onShuffle: () => _playLibraryTracks(
+                    context, widget.player, tracks,
+                    shuffle: true, onReady: _remember),
               ),
               widget.libraryRows?.call(tracks, _remember) ??
                   _TrackList(
