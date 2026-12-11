@@ -124,6 +124,11 @@ Keep the identity up to date as part of the change that affects it:
   text stay legible in the narrowest view and that no personal track or
   account information appears in the exports.
 
+The [UI quality review](docs/design/ui-quality.md) keeps the route inventory,
+responsive evidence and release web baseline together. The
+[phone and desktop review images](docs/screenshots/review/) include settings,
+administration, search actions and discovery with an active player.
+
 ## Overview
 
 **Creative North Star: "Listening at night"** *(proposed, to be confirmed by

@@ -25,7 +25,8 @@ CORNER_RADIUS = 46
 # The heartbeat: flat, a small dip, a deep beat, a high beat, flat again.
 PULSE = ((100, 262), (176, 262), (198, 214), (230, 318), (262, 186),
          (286, 262), (420, 262))
-PULSE_WIDTH = 24
+# Keep the cutout legible at notification and favicon sizes.
+PULSE_WIDTH = 29
 # Highlights: a soft sheen over the top-left and one specular ellipse,
 # as (centre x, centre y, radius x, radius y, rotation).
 SHEEN_CENTRE, SHEEN_RADIUS = (231, 184), 210

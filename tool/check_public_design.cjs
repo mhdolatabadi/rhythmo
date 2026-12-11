@@ -7,6 +7,13 @@ const { chromium } = require('playwright');
 (async () => {
   const dir = process.env.RHYTHMO_PUBLIC_PREVIEW_DIR;
   assert.ok(dir, 'RHYTHMO_PUBLIC_PREVIEW_DIR is required');
+  const assets = path.resolve(__dirname, '../server/internal/httpapi/public');
+  const assetTypes = new Map([
+    ['/rhythmo.png', 'image/png'],
+    ['/fonts/vazirmatn-regular.woff2', 'font/woff2'],
+    ['/fonts/vazirmatn-bold.woff2', 'font/woff2'],
+  ]);
+  const origin = 'https://rhythmo.test';
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || undefined,
     headless: true,
@@ -15,9 +22,21 @@ const { chromium } = require('playwright');
     for (const file of fs.readdirSync(dir).filter((name) => name.endsWith('.html'))) {
       for (const width of [360, 1280]) {
         const page = await browser.newPage({ viewport: { width, height: 900 } });
-        // Keep this check independent from media and external services.
-        await page.route('**/*', (route) => route.abort());
-        await page.setContent(fs.readFileSync(path.join(dir, file), 'utf8'));
+        const url = `${origin}/${file}`;
+        await page.route('**/*', async (route) => {
+          const request = new URL(route.request().url());
+          if (request.href === url) {
+            return route.fulfill({ path: path.join(dir, file), contentType: 'text/html; charset=utf-8' });
+          }
+          const contentType = assetTypes.get(request.pathname);
+          if (request.origin === origin && contentType) {
+            return route.fulfill({ path: path.join(assets, request.pathname.slice(1)), contentType });
+          }
+          // Synthetic previews never load external artwork or media.
+          return route.abort();
+        });
+        await page.goto(url);
+        await page.evaluate(() => document.fonts.ready);
         const bounds = await page.evaluate(() => ({
           scroll: document.documentElement.scrollWidth,
           main: document.querySelector('main').getBoundingClientRect().width,
@@ -32,7 +51,7 @@ const { chromium } = require('playwright');
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'solid');
         await page.screenshot({ path: path.join(dir, `${file}-${width}.png`), fullPage: true });
-        console.log(`${file}: ${width}px, no overflow, content capped, targets and focus pass`);
+        console.log(`${file}: ${width}px, no overflow, content capped, targets and focus pass; ${fs.statSync(path.join(dir, file)).size} HTML bytes`);
         await page.close();
       }
     }
