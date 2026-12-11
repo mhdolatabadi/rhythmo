@@ -8,6 +8,7 @@ import 'package:rhythmo/features/identify/presentation/identify_screen.dart';
 import 'package:rhythmo/features/library/data/track.dart';
 import 'package:rhythmo/features/likes/presentation/liked_songs_screen.dart';
 import 'package:rhythmo/features/player/application/player_controller.dart';
+import 'package:rhythmo/features/player/data/offline_songs.dart';
 import 'package:rhythmo/features/player/presentation/mini_player.dart';
 import 'package:rhythmo/features/store/application/store_controller.dart';
 import 'package:rhythmo/features/store/data/store_catalog.dart';
@@ -480,15 +481,25 @@ class _StoreSongsScreenState extends State<StoreSongsScreen> {
 /// says how it went.
 Future<void> saveStoreSong(
     BuildContext context, StoreController controller, Track song,
-    {VoidCallback? onSignIn,
-    VoidCallback? onOpenLibrary,
-    String? offlineLabel,
-    ValueChanged<Track>? onPrepareOffline}) async {
+    {VoidCallback? onSignIn, VoidCallback? onOpenLibrary}) async {
   if (!controller.signedIn) {
     askToSignIn(context, action: 'افزودن به موسیقی من', onSignIn: onSignIn);
     return;
   }
   final messenger = ScaffoldMessenger.of(context);
+  final width = MediaQuery.sizeOf(context).width;
+  final offline = OfflineSongsScope.maybeOf(context);
+  final download = controller.downloadToDevice;
+  Future<void> keepOffline(Track copy) async {
+    final kept = await offline!.keep(copy);
+    if (!messenger.mounted) return;
+    messenger.showSnackBar(SnackBar(
+        content: Text(kept
+            ? 'برای پخش بدون اینترنت ذخیره شد.'
+            : 'ذخیره برای آفلاین ممکن نشد.')));
+  }
+
+  final prepare = download ?? (offline == null ? null : keepOffline);
   Track? savedCopy;
   final result =
       await controller.save(song, onCopy: (copy) => savedCopy = copy);
@@ -496,6 +507,7 @@ Future<void> saveStoreSong(
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
+      width: width >= 640 ? 560 : null,
       action: onOpenLibrary != null &&
               (result == StoreSaveResult.saved ||
                   result == StoreSaveResult.alreadyYours)
@@ -516,8 +528,7 @@ Future<void> saveStoreSong(
             StoreSaveResult.gone => 'این آهنگ دیگر در گنجینه نیست.',
             StoreSaveResult.failed => 'افزودن ناموفق بود. دوباره تلاش کن.',
           }),
-          if (savedCopy case final copy?
-              when onPrepareOffline != null && offlineLabel != null)
+          if (savedCopy case final copy? when prepare != null)
             TextButton(
               style: TextButton.styleFrom(
                 foregroundColor:
@@ -525,9 +536,10 @@ Future<void> saveStoreSong(
               ),
               onPressed: () {
                 messenger.hideCurrentSnackBar();
-                onPrepareOffline(copy);
+                prepare(copy);
               },
-              child: Text(offlineLabel),
+              child: Text(
+                  download == null ? 'ذخیره برای آفلاین' : 'دانلود روی دستگاه'),
             ),
         ],
       ),

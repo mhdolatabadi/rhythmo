@@ -105,6 +105,7 @@ class StoreController extends ChangeNotifier with QuietAfterDispose {
     required StoreApi api,
     required String? Function() token,
     this.onSaved,
+    this.downloadToDevice,
   })  : _api = api,
         _token = token {
     songs = StoreListing<Track>(
@@ -124,6 +125,9 @@ class StoreController extends ChangeNotifier with QuietAfterDispose {
 
   /// Called after a song is added to the library, to show it there.
   final Future<void> Function()? onSaved;
+
+  /// Native download of the listener’s copy, where supported.
+  final void Function(Track)? downloadToDevice;
 
   late final StoreListing<Track> songs;
   late final StoreListing<StoreArtist> artists;
