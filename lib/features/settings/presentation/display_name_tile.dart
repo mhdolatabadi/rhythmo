@@ -51,13 +51,9 @@ class _DisplayNameTileState extends State<DisplayNameTile> {
     return ListTile(
       leading: const Icon(RhythmoIcons.user),
       title: const Text('نام عمومی'),
-      subtitle: Text(
-        _name.isEmpty
-            ? 'انتخاب نشده · «$anonymousOwnerName» نمایش داده می‌شود'
-            : _name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      subtitle: _name.isEmpty
+          ? const Text(anonymousOwnerName)
+          : Text(_name, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: const Icon(RhythmoIcons.pencilSimple),
       onTap: _edit,
     );
