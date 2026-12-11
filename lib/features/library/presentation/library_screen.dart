@@ -1273,6 +1273,10 @@ class _LibraryScreenState extends State<LibraryScreen>
         changes: _libraryChanges,
         tracks: _unifiedTracks,
         libraryTracks: _unifiedTracks,
+        onOpenLibrary: () {
+          _tabs.index = _visibleTabs.indexOf(LibraryTab.tracks);
+          _selectDestination(DockDestination.library);
+        },
         libraryRows: (tracks, onPlay) => _trackList(tracks,
             asSliver: true, filterable: false, onPlay: onPlay),
         playlists: widget.playlists,
@@ -2351,6 +2355,7 @@ class _TrackListState extends State<_TrackList> {
       },
       actions: _actionsFor(context, track),
       sync: widget.sync?.operationFor(track.id),
+      sourceLabel: widget.asSliver ? 'موسیقی من' : null,
       liked: widget.player.favorites.contains(track.id),
       likeCount: widget.player.favorites.countFor(track),
     );
@@ -2707,6 +2712,7 @@ class _TrackRow extends StatelessWidget {
     required this.onTap,
     required this.actions,
     this.sync,
+    this.sourceLabel,
     this.selected = false,
     this.selecting = false,
     this.onLongPress,
@@ -2715,6 +2721,7 @@ class _TrackRow extends StatelessWidget {
   });
 
   final Track track;
+  final String? sourceLabel;
 
   /// Whether the listener likes it, and how many listeners do; shown with
   /// whether it is published (#284).
@@ -2877,6 +2884,8 @@ class _TrackRow extends StatelessWidget {
                         style: secondary,
                       ),
                     ),
+                    if (sourceLabel case final source?)
+                      Text(' · $source', style: secondary),
                     _LikeBadges(
                       published: track.published,
                       pending: track.publishState == PublishState.pending,
@@ -3588,6 +3597,7 @@ class LibrarySearchScreen extends StatefulWidget {
     required this.tracks,
     required this.libraryTracks,
     this.libraryRows,
+    this.onOpenLibrary,
     required this.player,
     this.playlists,
     this.onSharedSaved,
@@ -3601,6 +3611,7 @@ class LibrarySearchScreen extends StatefulWidget {
 
   /// Returns from header-launched search to the primary library.
   final VoidCallback? onBack;
+  final VoidCallback? onOpenLibrary;
 
   /// گنجینه, for «داغ در گنجینه» and matching public songs.
   final StoreController? store;
@@ -3919,7 +3930,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
           sliver: SliverMainAxisGroup(slivers: [
             if (tracks.isNotEmpty) ...[
               _ResultsHeader(
-                title: 'آهنگ‌ها',
+                title: 'آهنگ‌های من',
                 count: tracks.length,
                 onShuffle: () {
                   _remember();
@@ -3972,15 +3983,31 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
                       _remember();
                       widget.player.playTapped(storeSongs, index);
                     },
+                    sourceLabel: 'گنجینه',
                     actions: ListenableBuilder(
                       listenable: widget.store!,
-                      builder: (context, _) => StoreSongMenu(
-                        saving: widget.store!.isSaving(track),
-                        onSave: () =>
-                            saveStoreSong(context, widget.store!, track),
-                        onReport: () =>
-                            reportStoreSong(context, widget.store!, track),
-                      ),
+                      builder: (context, _) {
+                        final store = widget.store!;
+                        final saving = store.isSaving(track);
+                        void save() => saveStoreSong(context, store, track,
+                            onOpenLibrary: widget.onOpenLibrary);
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'افزودن به موسیقی من',
+                              onPressed: saving ? null : save,
+                              icon: const Icon(RhythmoIcons.plusCircle),
+                            ),
+                            StoreSongMenu(
+                              saving: saving,
+                              onSave: save,
+                              onReport: () =>
+                                  reportStoreSong(context, store, track),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   );
                 },

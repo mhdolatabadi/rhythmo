@@ -246,6 +246,25 @@ class _SearchTrackSharer extends FakeTrackDownloader implements TrackSharer {
   }
 }
 
+class _SearchSaveStore extends FakeStoreApi {
+  _SearchSaveStore(this.library) : super(songs: [song(1, title: 'Same title')]);
+
+  final FakeTracksApi library;
+
+  @override
+  Future<Track> saveStoreTrack(String token, String id) async {
+    await super.saveStoreTrack(token, id);
+    const saved = Track(
+        id: 'saved',
+        title: 'Same title',
+        artist: 'Public artist',
+        contentType: 'audio/mpeg',
+        sizeBytes: 1);
+    library.tracks.add(saved);
+    return saved;
+  }
+}
+
 Future<void> _submit(WidgetTester tester, String email, String password) async {
   await tester.enterText(find.widgetWithText(TextFormField, 'ایمیل'), email);
   await tester.enterText(
@@ -1004,6 +1023,43 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('در همهٔ موسیقی‌ات بگرد'), findsOneWidget);
+  });
+
+  testWidgets('a public search result can be saved and found in My Music',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final library = FakeTracksApi(const [
+      Track(
+          id: 'own',
+          title: 'Same title',
+          artist: 'Personal artist',
+          contentType: 'audio/mpeg',
+          sizeBytes: 1),
+    ]);
+    final store = _SearchSaveStore(library);
+    await _pumpApp(tester,
+        tokenStore: MemoryTokenStore('valid-token'),
+        tracks: library,
+        store: store);
+    await tester.tap(find.byTooltip('جست‌وجو'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(SearchBar), 'Same');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Same title'), findsNWidgets(2));
+    expect(find.text(' · موسیقی من'), findsOneWidget);
+    expect(find.text(' · گنجینه'), findsOneWidget);
+    await tester.tap(find.byTooltip('افزودن به موسیقی من'));
+    await tester.pumpAndSettle();
+    expect(store.calls, contains('save:valid-token:entry-1'));
+    await tester.tap(find.text('دیدن موسیقی من'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchBar), findsNothing);
+    expect(find.text('Public artist'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('search rows offer library sharing and public song actions',
