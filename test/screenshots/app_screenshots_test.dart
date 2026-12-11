@@ -112,7 +112,11 @@ Future<void> _pump(WidgetTester tester, Size logical, double ratio,
   await tester.pumpWidget(RepaintBoundary(
       key: _shotKey,
       child: RhythmoApp(
-        healthCheck: () async {},
+        healthCheck: () async {
+          if (tester.testDescription == 'home-offline-feedback') {
+            throw StateError('Offline capture');
+          }
+        },
         offlineCache: MemoryResponseCache(),
         appPreferencesStore: MemoryAppPreferencesStore(),
         authApi: FakeAuthApi(),
@@ -226,6 +230,16 @@ final List<_Scene> _reviewScenes = [
     (t) async {
       await _openAdmin(t);
       await t.tap(find.text('درخواست‌های انتشار'));
+    }
+  ),
+  (
+    'home-offline-feedback',
+    false,
+    (t) async {
+      await _go(t, 'خانه');
+      await t.tap(find.text('Slow Tide').first);
+      await t.pumpAndSettle();
+      expect(find.textContaining('این آهنگ روی دستگاه نیست'), findsOneWidget);
     }
   ),
   ('liked-empty', false, (t) => _go(t, 'پسندیده‌ها')),

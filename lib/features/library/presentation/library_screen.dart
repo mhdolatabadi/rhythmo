@@ -1075,6 +1075,7 @@ class _LibraryScreenState extends State<LibraryScreen>
             onOpenNotifications: _openNotifications,
             onOpenChannel: _openChannel,
             onAddMusic: _showAddMenu,
+            onOpenLibrary: () => _selectDestination(DockDestination.library),
             onPopular: widget.playlists == null ? null : _openPopular,
             onStore: widget.store == null ? null : _openStore,
             onIdentify: widget.identify == null

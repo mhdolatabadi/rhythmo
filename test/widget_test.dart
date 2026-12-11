@@ -616,6 +616,35 @@ void main() {
     expect(find.text('رمز عبور باید حداقل ۸ کاراکتر باشد.'), findsOneWidget);
   });
 
+  testWidgets('Home offers the library when an offline track is missing',
+      (tester) async {
+    await _pumpApp(
+      tester,
+      tokenStore: MemoryTokenStore('valid-token'),
+      healthCheck: () async => throw Exception('offline'),
+      tracks: FakeTracksApi([
+        Track(
+            id: 'remote',
+            title: 'Remote on Home',
+            contentType: 'audio/mpeg',
+            sizeBytes: 1,
+            addedAt: DateTime.utc(2026)),
+      ]),
+    );
+    await tester.tap(find.byTooltip('خانه'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remote on Home'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('این آهنگ روی دستگاه نیست'), findsOneWidget);
+    expect(tester.widget<MiniPlayer>(find.byType(MiniPlayer)).player.track,
+        isNull);
+    await tester.tap(find.widgetWithText(SnackBarAction, 'موسیقی من'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remote on Home'), findsOneWidget);
+    expect(find.text('تازه اضافه‌شده'), findsNothing);
+  });
+
   testWidgets('a saved valid token restores the session', (tester) async {
     await _pumpApp(tester, tokenStore: MemoryTokenStore('valid-token'));
 
