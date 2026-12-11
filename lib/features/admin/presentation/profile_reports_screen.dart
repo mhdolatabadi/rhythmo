@@ -1,3 +1,4 @@
+import 'package:rhythmo/core/design/components/page_body.dart';
 import 'package:flutter/material.dart';
 import 'package:rhythmo/core/api/api_client.dart';
 import 'package:rhythmo/core/design/design.dart';
@@ -94,70 +95,75 @@ class _ProfileReportsScreenState extends State<ProfileReportsScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('گزارش نمایه‌ها')),
-      body: _loading
-          ? const RhythmoStateView.loading(title: 'در حال دریافت گزارش‌ها')
-          : _error != null
-              ? RhythmoStateView.error(
-                  icon: RhythmoIcons.warningCircle,
-                  title: _error!,
-                  action:
-                      TextButton(onPressed: _load, child: const Text('دوباره')))
-              : _reports.isEmpty
-                  ? const RhythmoStateView(
-                      icon: RhythmoIcons.checkCircle, title: 'گزارشی باز نیست.')
-                  : ListView(
-                      padding: const EdgeInsets.all(RhythmoSpace.lg),
-                      children: [
-                        for (final report in _reports)
-                          Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(RhythmoSpace.lg),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(report.displayName,
-                                      style: theme.textTheme.titleMedium),
-                                  Text('@${report.handle}',
-                                      textDirection: TextDirection.ltr,
-                                      textAlign: TextAlign.end),
-                                  if (report.bio.isNotEmpty)
-                                    Text(report.bio,
-                                        maxLines: 4,
-                                        overflow: TextOverflow.ellipsis),
-                                  const SizedBox(height: RhythmoSpace.sm),
-                                  Text(
-                                    '${_reasons[report.reason] ?? report.reason}'
-                                    ' · ${persianDigits(report.reports)} گزارش',
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                  if ((report.details ?? '').isNotEmpty)
-                                    Text(report.details!,
-                                        style: theme.textTheme.bodySmall),
-                                  const SizedBox(height: RhythmoSpace.md),
-                                  Wrap(
-                                    spacing: RhythmoSpace.sm,
-                                    alignment: WrapAlignment.end,
-                                    children: [
-                                      OutlinedButton(
-                                        onPressed: _saving != null
-                                            ? null
-                                            : () => _resolve(report, false),
-                                        child: const Text('مشکلی ندارد'),
-                                      ),
-                                      FilledButton(
-                                        onPressed: _saving != null
-                                            ? null
-                                            : () => _resolve(report, true),
-                                        child: const Text('پایین بیاور'),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+      body: RhythmoPageBody(
+        maxWidth: RhythmoSpace.pageWidth,
+        child: _loading
+            ? const RhythmoStateView.loading(title: 'در حال دریافت گزارش‌ها')
+            : _error != null
+                ? RhythmoStateView.error(
+                    icon: RhythmoIcons.warningCircle,
+                    title: _error!,
+                    action: TextButton(
+                        onPressed: _load, child: const Text('دوباره')))
+                : _reports.isEmpty
+                    ? const RhythmoStateView(
+                        icon: RhythmoIcons.checkCircle,
+                        title: 'گزارشی باز نیست.')
+                    : ListView(
+                        padding: const EdgeInsets.all(RhythmoSpace.lg),
+                        children: [
+                          for (final report in _reports)
+                            Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(RhythmoSpace.lg),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(report.displayName,
+                                        style: theme.textTheme.titleMedium),
+                                    Text('@${report.handle}',
+                                        textDirection: TextDirection.ltr,
+                                        textAlign: TextAlign.end),
+                                    if (report.bio.isNotEmpty)
+                                      Text(report.bio,
+                                          maxLines: 4,
+                                          overflow: TextOverflow.ellipsis),
+                                    const SizedBox(height: RhythmoSpace.sm),
+                                    Text(
+                                      '${_reasons[report.reason] ?? report.reason}'
+                                      ' · ${persianDigits(report.reports)} گزارش',
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                    if ((report.details ?? '').isNotEmpty)
+                                      Text(report.details!,
+                                          style: theme.textTheme.bodySmall),
+                                    const SizedBox(height: RhythmoSpace.md),
+                                    Wrap(
+                                      spacing: RhythmoSpace.sm,
+                                      alignment: WrapAlignment.end,
+                                      children: [
+                                        OutlinedButton(
+                                          onPressed: _saving != null
+                                              ? null
+                                              : () => _resolve(report, false),
+                                          child: const Text('مشکلی ندارد'),
+                                        ),
+                                        FilledButton(
+                                          onPressed: _saving != null
+                                              ? null
+                                              : () => _resolve(report, true),
+                                          child: const Text('پایین بیاور'),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
+                        ],
+                      ),
+      ),
     );
   }
 }

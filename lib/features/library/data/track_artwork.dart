@@ -116,13 +116,30 @@ class TrackCover extends StatelessWidget {
         if (bytes == null) return child;
         return ClipRRect(
           borderRadius: BorderRadius.circular(radius),
-          child: SizedBox.expand(
-            child: Image.memory(
-              bytes,
-              fit: BoxFit.cover,
-              excludeFromSemantics: true,
-              errorBuilder: (_, __, ___) => child,
-            ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final ratio = MediaQuery.devicePixelRatioOf(context);
+              final width = constraints.maxWidth;
+              final height = constraints.maxHeight;
+              final ImageProvider original = MemoryImage(bytes);
+              final image =
+                  width.isFinite && height.isFinite && width > 0 && height > 0
+                      ? ResizeImage(
+                          original,
+                          width: (width * ratio).ceil(),
+                          height: (height * ratio).ceil(),
+                          policy: ResizeImagePolicy.fit,
+                        )
+                      : original;
+              return SizedBox.expand(
+                child: Image(
+                  image: image,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, __, ___) => child,
+                ),
+              );
+            },
           ),
         );
       },

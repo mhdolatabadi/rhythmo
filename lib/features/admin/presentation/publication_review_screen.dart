@@ -119,7 +119,7 @@ class _PublicationReviewScreenState extends State<PublicationReviewScreen> {
               child: RefreshIndicator(
                 onRefresh: _load,
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
                     const Text(
                         'فهرست‌های پخش و آهنگ‌هایی که حساب‌های تأییدنشده خواسته‌اند عمومی شوند. تا تأیید نکنی، برای کسی نمایش داده نمی‌شوند.'),
