@@ -528,8 +528,9 @@ void main() {
           OfflinePlayback(network: network, isCached: (_) async => cached);
       network.reportFailure();
       expect(playback.canPlay(local), isTrue);
-      // Unknown at first, so nothing dims by mistake; then the answer.
-      expect(playback.canPlay(cloud), isTrue);
+      expect(playback.availability(cloud), PlaybackAvailability.checking);
+      expect(playback.canPlay(cloud), isFalse);
+      expect(await playback.playableTracks([cloud, local]), [local]);
       await Future<void>.delayed(Duration.zero);
       expect(playback.canPlay(cloud), isFalse);
 

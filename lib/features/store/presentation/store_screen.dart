@@ -480,13 +480,18 @@ class _StoreSongsScreenState extends State<StoreSongsScreen> {
 /// says how it went.
 Future<void> saveStoreSong(
     BuildContext context, StoreController controller, Track song,
-    {VoidCallback? onSignIn, VoidCallback? onOpenLibrary}) async {
+    {VoidCallback? onSignIn,
+    VoidCallback? onOpenLibrary,
+    String? offlineLabel,
+    ValueChanged<Track>? onPrepareOffline}) async {
   if (!controller.signedIn) {
     askToSignIn(context, action: 'افزودن به موسیقی من', onSignIn: onSignIn);
     return;
   }
   final messenger = ScaffoldMessenger.of(context);
-  final result = await controller.save(song);
+  Track? savedCopy;
+  final result =
+      await controller.save(song, onCopy: (copy) => savedCopy = copy);
   if (!messenger.mounted) return;
   messenger
     ..hideCurrentSnackBar()
@@ -496,17 +501,36 @@ Future<void> saveStoreSong(
                   result == StoreSaveResult.alreadyYours)
           ? SnackBarAction(label: 'دیدن موسیقی من', onPressed: onOpenLibrary)
           : null,
-      content: Text(switch (result) {
-        StoreSaveResult.saved =>
-          '«${song.title}» به «موسیقی من» اضافه شد. این نسخه مال خودت است.',
-        StoreSaveResult.alreadyYours => 'این آهنگ در «موسیقی من» هست.',
-        StoreSaveResult.noSpace =>
-          'فضای کافی در حسابت نیست. چند آهنگ را حذف کن و دوباره امتحان کن.',
-        StoreSaveResult.uploadsDisabled =>
-          'افزودن آهنگ فعلاً غیرفعال است. کمی بعد دوباره امتحان کن.',
-        StoreSaveResult.gone => 'این آهنگ دیگر در گنجینه نیست.',
-        StoreSaveResult.failed => 'افزودن ناموفق بود. دوباره تلاش کن.',
-      }),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(switch (result) {
+            StoreSaveResult.saved =>
+              '«${song.title}» به «موسیقی من» اضافه شد. برای پخش بدون اینترنت، فایل را جداگانه ذخیره کن.',
+            StoreSaveResult.alreadyYours => 'این آهنگ در «موسیقی من» هست.',
+            StoreSaveResult.noSpace =>
+              'فضای کافی در حسابت نیست. چند آهنگ را حذف کن و دوباره امتحان کن.',
+            StoreSaveResult.uploadsDisabled =>
+              'افزودن آهنگ فعلاً غیرفعال است. کمی بعد دوباره امتحان کن.',
+            StoreSaveResult.gone => 'این آهنگ دیگر در گنجینه نیست.',
+            StoreSaveResult.failed => 'افزودن ناموفق بود. دوباره تلاش کن.',
+          }),
+          if (savedCopy case final copy?
+              when onPrepareOffline != null && offlineLabel != null)
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor:
+                    Theme.of(messenger.context).colorScheme.onInverseSurface,
+              ),
+              onPressed: () {
+                messenger.hideCurrentSnackBar();
+                onPrepareOffline(copy);
+              },
+              child: Text(offlineLabel),
+            ),
+        ],
+      ),
     ));
 }
 

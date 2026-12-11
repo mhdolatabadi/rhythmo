@@ -858,6 +858,8 @@ void main() {
     await tester.tap(find.byTooltip('خانه'));
     await tester.pumpAndSettle();
     final popular = find.text('محبوب‌ها');
+    expect(tester.getTopLeft(find.text('افزودن موسیقی')).dy,
+        lessThan(tester.getTopLeft(popular).dy));
     final store = find.text('گنجینه');
     for (final card in [popular, store]) {
       expect(tester.getSize(card).width, greaterThan(0));

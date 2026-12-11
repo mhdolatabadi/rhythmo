@@ -193,13 +193,15 @@ class StoreController extends ChangeNotifier with QuietAfterDispose {
   }
 
   /// «افزودن به کتابخانه‌ی من»: a copy of the song becomes the listener's.
-  Future<StoreSaveResult> save(Track track) async {
+  Future<StoreSaveResult> save(Track track,
+      {void Function(Track)? onCopy}) async {
     final token = _token();
     if (token == null || !_saving.add(track.id)) return StoreSaveResult.failed;
     notifyListeners();
     try {
-      await _api.saveStoreTrack(token, track.id);
+      final copy = await _api.saveStoreTrack(token, track.id);
       await onSaved?.call();
+      onCopy?.call(copy);
       return StoreSaveResult.saved;
     } on ApiException catch (error) {
       return switch (error.code) {

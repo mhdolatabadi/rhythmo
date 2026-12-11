@@ -132,19 +132,9 @@ class HomeView extends StatelessWidget {
                   MediaQuery.paddingOf(context).bottom + 24),
               sliver: SliverList.list(
                 children: [
-                  // Ways to find new music sit right under the header, as
-                  // small chips: a door, not a section.
-                  if (discover.isNotEmpty) ...[
-                    Wrap(
-                      spacing: RhythmoSpace.sm,
-                      runSpacing: RhythmoSpace.sm,
-                      children: discover,
-                    ),
-                  ],
-                  const SizedBox(height: RhythmoSpace.lg),
                   if (resume == null && library.isEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: RhythmoSpace.xxxl),
+                      padding: const EdgeInsets.only(top: RhythmoSpace.lg),
                       child: RhythmoStateView(
                         icon: RhythmoIcons.musicNote,
                         title: '«موسیقی من» هنوز خالی است.',
@@ -164,6 +154,15 @@ class HomeView extends StatelessWidget {
                           ? player.toggle()
                           : player.playFrom(played, 0),
                     ),
+                  if (discover.isNotEmpty) ...[
+                    const SizedBox(height: RhythmoSpace.lg),
+                    Wrap(
+                      spacing: RhythmoSpace.sm,
+                      runSpacing: RhythmoSpace.sm,
+                      children: discover,
+                    ),
+                  ],
+                  const SizedBox(height: RhythmoSpace.lg),
                   if (notices.isNotEmpty) ...[
                     _Heading('تازه از کانال‌هایت', onAll: onOpenNotifications),
                     for (final notice in notices)
