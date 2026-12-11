@@ -1833,6 +1833,35 @@ void main() {
     expect(find.byTooltip('پخش'), findsOneWidget);
   });
 
+  testWidgets('library shuffle queues only available tracks while offline',
+      (tester) async {
+    await _pumpApp(
+      tester,
+      tokenStore: MemoryTokenStore('valid-token'),
+      healthCheck: () async => throw Exception('offline'),
+      cache: FakeAudioCache(files: {'cached': 1}),
+      tracks: FakeTracksApi(const [
+        Track(
+            id: 'cached',
+            title: 'Cached',
+            contentType: 'audio/mpeg',
+            sizeBytes: 1),
+        Track(
+            id: 'remote',
+            title: 'Remote',
+            contentType: 'audio/mpeg',
+            sizeBytes: 1),
+      ]),
+    );
+    expect(find.text(offlineStripText), findsOneWidget);
+    await tester.tap(find.text('پخش تصادفی'));
+    await tester.pumpAndSettle();
+
+    final player = tester.widget<MiniPlayer>(find.byType(MiniPlayer)).player;
+    expect(player.track?.id, 'cached');
+    expect(player.upcoming, isEmpty);
+  });
+
   testWidgets('shuffle-all follows the visible search result set', (
     tester,
   ) async {
