@@ -25,7 +25,7 @@ import 'package:rhythmo/features/library/data/track.dart';
 import 'package:rhythmo/features/player/presentation/mini_player.dart';
 import 'package:rhythmo/main.dart';
 
-import '../admin_screen_test.dart' show FakeAdminApi;
+import '../admin_screen_test.dart' show FakeAdminApi, FakeAdminWithInbox;
 import '../cache_controller_test.dart' show FakeAudioCache;
 import '../player_controller_test.dart' show FakeAudioEngine;
 import '../playlist_sharing_test.dart' show FakePlaylistsApi, listed;
@@ -194,10 +194,12 @@ Future<void> _searchActions(WidgetTester tester) async {
   await _go(tester, 'اقدامات آهنگ');
 }
 
-Future<void> _openAdmin(WidgetTester tester) async {
+Future<void> _openAdmin(WidgetTester tester, {bool inbox = false}) async {
   Navigator.of(tester.element(find.byType(Scaffold).first)).push(
     MaterialPageRoute<void>(
-      builder: (_) => AdminScreen(api: FakeAdminApi(), token: () => 'demo'),
+      builder: (_) => AdminScreen(
+          api: inbox ? FakeAdminWithInbox() : FakeAdminApi(),
+          token: () => 'demo'),
     ),
   );
   await tester.pumpAndSettle();
@@ -217,7 +219,7 @@ final List<_Scene> _reviewScenes = [
     }
   ),
   ('search-actions', false, _searchActions),
-  ('admin', false, _openAdmin),
+  ('admin', false, (t) => _openAdmin(t, inbox: true)),
   (
     'publication-queue',
     false,
