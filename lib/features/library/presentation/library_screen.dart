@@ -1300,7 +1300,6 @@ class _LibraryScreenState extends State<LibraryScreen>
         changes: _libraryChanges,
         tracks: _unifiedTracks,
         libraryTracks: _unifiedTracks,
-        sync: widget.sync,
         onOpenLibrary: () {
           _tabs.index = _visibleTabs.indexOf(LibraryTab.tracks);
           _selectDestination(DockDestination.library);
@@ -3644,7 +3643,6 @@ class LibrarySearchScreen extends StatefulWidget {
     required this.libraryTracks,
     this.libraryRows,
     this.onOpenLibrary,
-    this.sync,
     required this.player,
     this.playlists,
     this.onSharedSaved,
@@ -3659,7 +3657,6 @@ class LibrarySearchScreen extends StatefulWidget {
   /// Returns from header-launched search to the primary library.
   final VoidCallback? onBack;
   final VoidCallback? onOpenLibrary;
-  final LibrarySyncController? sync;
 
   /// گنجینه, for «داغ در گنجینه» and matching public songs.
   final StoreController? store;
@@ -4036,28 +4033,8 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
                       builder: (context, _) {
                         final store = widget.store!;
                         final saving = store.isSaving(track);
-                        final sync = widget.sync;
-                        final offline = OfflineSongsScope.maybeOf(context);
-                        final download = sync?.downloadsToDevice == true;
-                        final messenger = ScaffoldMessenger.of(context);
                         void save() => saveStoreSong(context, store, track,
-                            onOpenLibrary: widget.onOpenLibrary,
-                            offlineLabel: download
-                                ? 'دانلود روی دستگاه'
-                                : 'ذخیره برای آفلاین',
-                            onPrepareOffline: download
-                                ? sync!.download
-                                : offline == null
-                                    ? null
-                                    : (copy) async {
-                                        final kept = await offline.keep(copy);
-                                        if (messenger.mounted) {
-                                          messenger.showSnackBar(SnackBar(
-                                              content: Text(kept
-                                                  ? 'برای پخش بدون اینترنت ذخیره شد.'
-                                                  : 'ذخیره برای آفلاین ممکن نشد.')));
-                                        }
-                                      });
+                            onOpenLibrary: widget.onOpenLibrary);
                         return Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [

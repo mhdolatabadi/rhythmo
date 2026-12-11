@@ -1064,6 +1064,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('saving from the catalog offers to download the library copy',
+      (tester) async {
+    final library = FakeTracksApi([]);
+    final downloader = FakeTrackDownloader();
+    await _pumpApp(
+      tester,
+      tokenStore: MemoryTokenStore('valid-token'),
+      tracks: library,
+      store: _SearchSaveStore(library),
+      trackDownloader: downloader,
+    );
+    await tester.tap(find.byTooltip('خانه'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('گنجینه'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(StoreSongMenu).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('افزودن به موسیقی من'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('دانلود روی دستگاه'));
+    await tester.pumpAndSettle();
+
+    expect(library.downloadLinks, ['saved']);
+    expect(downloader.saved, hasLength(1));
+  });
+
   testWidgets('search rows offer library sharing and public song actions',
       (tester) async {
     final sharer = _SearchTrackSharer();

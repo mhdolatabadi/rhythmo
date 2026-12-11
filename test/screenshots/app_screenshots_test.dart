@@ -23,10 +23,12 @@ import 'package:rhythmo/features/auth/data/token_store.dart';
 import 'package:rhythmo/features/admin/presentation/admin_screen.dart';
 import 'package:rhythmo/features/library/data/track.dart';
 import 'package:rhythmo/features/player/presentation/mini_player.dart';
+import 'package:rhythmo/features/store/presentation/store_screen.dart';
 import 'package:rhythmo/main.dart';
 
 import '../admin_screen_test.dart' show FakeAdminApi, FakeAdminWithInbox;
 import '../cache_controller_test.dart' show FakeAudioCache;
+import '../library_sync_controller_test.dart' show FakeTrackDownloader;
 import '../player_controller_test.dart' show FakeAudioEngine;
 import '../playlist_sharing_test.dart' show FakePlaylistsApi, listed;
 import '../store_test.dart' show FakeStoreApi;
@@ -98,7 +100,7 @@ Future<void> _loadFonts() async {
 }
 
 Future<void> _pump(WidgetTester tester, Size logical, double ratio,
-    {bool guest = false}) async {
+    {bool guest = false, bool deviceDownloads = false}) async {
   tester.view.physicalSize = logical * ratio;
   tester.view.devicePixelRatio = ratio;
   addTearDown(tester.view.reset);
@@ -118,6 +120,7 @@ Future<void> _pump(WidgetTester tester, Size logical, double ratio,
         authApi: FakeAuthApi(),
         tokenStore: MemoryTokenStore(guest ? null : 'valid-token'),
         tracksApi: FakeTracksApi(_tracks()),
+        trackDownloader: deviceDownloads ? FakeTrackDownloader() : null,
         audioEngine: FakeAudioEngine(),
         audioCache: FakeAudioCache(),
         playlistsApi: playlists,
@@ -218,6 +221,20 @@ final List<_Scene> _reviewScenes = [
       await t.tap(tile);
     }
   ),
+  (
+    'catalog-offline-action',
+    false,
+    (t) async {
+      await _go(t, 'خانه');
+      await t.tap(find.text('گنجینه'));
+      await t.pumpAndSettle();
+      await t.tap(find.byType(StoreSongMenu).first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('افزودن به موسیقی من'));
+      await t.pumpAndSettle();
+      expect(find.text('دانلود روی دستگاه'), findsOneWidget);
+    }
+  ),
   ('search-actions', false, _searchActions),
   ('admin', false, (t) => _openAdmin(t, inbox: true)),
   (
@@ -300,7 +317,8 @@ void main() {
   for (final (out, logical, ratio, scenes) in runs) {
     for (final (name, guest, reach) in scenes) {
       testWidgets(name, (tester) async {
-        await _pump(tester, logical, ratio, guest: guest);
+        await _pump(tester, logical, ratio,
+            guest: guest, deviceDownloads: name == 'catalog-offline-action');
         await reach(tester);
         await _capture(tester, out, name);
       }, skip: !_enabled);

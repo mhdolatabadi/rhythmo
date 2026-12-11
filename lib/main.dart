@@ -240,6 +240,8 @@ class _RhythmoAppState extends State<RhythmoApp> {
           api: _storeApi,
           token: () => _auth?.token,
           // A song added from the store shows up in the library.
+          downloadToDevice:
+              _sync?.downloadsToDevice == true ? _sync!.download : null,
           onSaved: () async => _library?.load(),
         );
 
