@@ -480,16 +480,22 @@ class _StoreSongsScreenState extends State<StoreSongsScreen> {
 /// says how it went.
 Future<void> saveStoreSong(
     BuildContext context, StoreController controller, Track song,
-    {VoidCallback? onSignIn}) async {
+    {VoidCallback? onSignIn, VoidCallback? onOpenLibrary}) async {
   if (!controller.signedIn) {
     askToSignIn(context, action: 'افزودن به موسیقی من', onSignIn: onSignIn);
     return;
   }
   final messenger = ScaffoldMessenger.of(context);
   final result = await controller.save(song);
+  if (!messenger.mounted) return;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
+      action: onOpenLibrary != null &&
+              (result == StoreSaveResult.saved ||
+                  result == StoreSaveResult.alreadyYours)
+          ? SnackBarAction(label: 'دیدن موسیقی من', onPressed: onOpenLibrary)
+          : null,
       content: Text(switch (result) {
         StoreSaveResult.saved =>
           '«${song.title}» به «موسیقی من» اضافه شد. این نسخه مال خودت است.',

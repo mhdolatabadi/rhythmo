@@ -39,10 +39,12 @@ pleasant to listen from, on a phone or in a browser.
 ## Positioning
 
 A personal, self-hosted music locker built for Persian listeners. It keeps
-original files untouched and plays only the user's own library. Imports
+original files untouched and centers the listener's own library. The public
+Ganjineh and shared playlists support discovery and listening, and saving a
+public track brings a copy into the listener's library. Imports
 come from the messengers and sites they already use (Bale and Telegram bots,
 song links). Lyrics come from LRCLIB, and song identification only matches
-music already in rhythmo. It is not a streaming catalogue.
+music already in rhythmo.
 
 ## Operating Context
 
