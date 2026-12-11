@@ -20,6 +20,13 @@ This file defines the standing rules for every contributor and coding agent work
 - Do not mix unrelated cleanup or features into the same pull request.
 - Keep the issue and pull request updated when scope, risks, or rollout requirements change.
 
+## Product and design review after every change
+
+- After implementing each change, review its product and design impact before marking the work complete or merging the PR. Repeat the review after subsequent edits that affect the outcome.
+- For product review, check the user goal, success criteria, affected journeys and regressions against [PRODUCT.md](PRODUCT.md).
+- For design review, check the affected screens, states and shared components against [DESIGN.md](DESIGN.md) and the UI and UX checks below. Review the rendered result for visible changes.
+- Record both conclusions and supporting evidence in the PR. For changes with no user-facing impact, record why for each review. Resolve findings within the change's scope before merging and track remaining findings in an issue.
+
 ## UI and UX
 
 - For each UI change, trace the affected route and its shared components on Web and Android. Reuse component and token owners in [DESIGN.md](DESIGN.md). Check Persian RTL, keyboard and focus, empty/loading/error states, long text and text scaling, and platform-specific actions where applicable.
