@@ -20,10 +20,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rhythmo/core/offline/response_cache.dart';
 import 'package:rhythmo/app/app_preferences.dart';
 import 'package:rhythmo/features/auth/data/token_store.dart';
+import 'package:rhythmo/features/admin/presentation/admin_screen.dart';
 import 'package:rhythmo/features/library/data/track.dart';
 import 'package:rhythmo/features/player/presentation/mini_player.dart';
 import 'package:rhythmo/main.dart';
 
+import '../admin_screen_test.dart' show FakeAdminApi;
 import '../cache_controller_test.dart' show FakeAudioCache;
 import '../player_controller_test.dart' show FakeAudioEngine;
 import '../playlist_sharing_test.dart' show FakePlaylistsApi, listed;
@@ -185,6 +187,63 @@ final List<_Scene> _phoneScenes = [
   ('07-ganjineh', true, (t) => _go(t, 'گنجینه')),
 ];
 
+Future<void> _searchActions(WidgetTester tester) async {
+  await _go(tester, 'جست‌وجو');
+  await tester.enterText(find.byType(SearchBar), 'Slow Tide');
+  await tester.pumpAndSettle();
+  await _go(tester, 'اقدامات آهنگ');
+}
+
+Future<void> _openAdmin(WidgetTester tester) async {
+  Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+    MaterialPageRoute<void>(
+      builder: (_) => AdminScreen(api: FakeAdminApi(), token: () => 'demo'),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+final List<_Scene> _reviewScenes = [
+  ('settings', false, (t) => _go(t, 'حساب')),
+  ('search-actions', false, _searchActions),
+  ('admin', false, _openAdmin),
+  (
+    'publication-queue',
+    false,
+    (t) async {
+      await _openAdmin(t);
+      await t.tap(find.text('درخواست‌های انتشار'));
+    }
+  ),
+  ('liked-empty', false, (t) => _go(t, 'پسندیده‌ها')),
+  (
+    'sign-in',
+    true,
+    (t) async {
+      await t.tap(find.text('ورود / ثبت‌نام').first);
+    }
+  ),
+  (
+    'popular',
+    false,
+    (t) async {
+      await _go(t, 'خانه');
+      await t.tap(find.text('محبوب‌ها').first);
+    }
+  ),
+  (
+    'discover-playing',
+    false,
+    (t) async {
+      await t.tap(find.text('Slow Tide').first);
+      await t.pumpAndSettle();
+      await _go(t, 'خانه');
+      await t.tap(find.text('گنجینه').first);
+      await t.pumpAndSettle();
+    }
+  ),
+];
+
 final List<_Scene> _desktopScenes = [
   ('desktop-my-music', false, (_) async {}),
   (
@@ -209,6 +268,20 @@ void main() {
       ('store/tools/raw', const Size(412, 915), 2.625, _phoneScenes),
     if (_only.isEmpty || _only == 'desktop')
       ('docs/screenshots', const Size(1440, 900), 1.0, _desktopScenes),
+    if (_only.isEmpty || _only == 'review') ...[
+      (
+        'docs/screenshots/review/phone',
+        const Size(360, 800),
+        1.0,
+        _reviewScenes
+      ),
+      (
+        'docs/screenshots/review/desktop',
+        const Size(1440, 900),
+        1.0,
+        _reviewScenes
+      ),
+    ],
   ];
 
   for (final (out, logical, ratio, scenes) in runs) {

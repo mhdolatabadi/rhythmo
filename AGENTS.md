@@ -22,6 +22,11 @@ This file defines the standing rules for every contributor and coding agent work
 
 ## UI and UX
 
+- For each UI change, trace the affected route and its shared components on Web and Android. Reuse component and token owners in [DESIGN.md](DESIGN.md). Check Persian RTL, keyboard and focus, empty/loading/error states, long text and text scaling, and platform-specific actions where applicable.
+- Review changed screens at phone and desktop sizes. Compare alignment, gutters, row height, control bounds, system insets and visible focus with the current reference screenshots. Record which screens and states were rendered, and keep source-only findings distinguishable from visual evidence.
+- Include updated synthetic screenshots for visible changes. Run the app and public-page visual fixtures and review their CI artifacts. New routes and recurring layout failures need representative cases. Keep test accounts, private audio and private artwork out of captures.
+- For changes to startup, scrolling, playback, artwork or effects, record the before/after build size or a profile trace appropriate to the change. Use a release web build or Android profile build and record the viewport, hardware, sample size and scenario. Investigate growth in the web payload and long rebuild/raster work before merging. See [visual review and performance baseline](docs/design/ui-quality.md).
+
 - rhythmo uses a polished, dark, glass-like visual language. Glass effects must preserve contrast, legibility, and performance.
 - Mobile layouts need generous breathing room, safe-area awareness, and touch targets of at least 48 logical pixels.
 - Floating controls, the mini player, browser chrome, and system insets must never cover the last list item or a primary action.

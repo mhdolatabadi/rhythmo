@@ -27,7 +27,18 @@ jobs:
           fi
       - run: flutter analyze
       - run: flutter test
+      - name: Render app visual review fixtures
+        run: flutter test test/screenshots/app_screenshots_test.dart --dart-define=SCREENSHOTS=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-visual-review
+          path: |
+            docs/screenshots/**/*.png
+            store/tools/raw/*.png
+          if-no-files-found: error
       - run: flutter build web --release --no-web-resources-cdn --base-href /app/ --dart-define=API_BASE_URL=https://music.example.com
+      - name: Check compressed web asset budgets
+        run: python3 tool/check_web_budget.py
       - name: Build Android debug APK
         # Retry only transient Maven/Gradle dependency lookup failures.
         # Real compilation/test errors must fail without a retry.
