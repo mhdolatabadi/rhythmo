@@ -16,7 +16,7 @@ class OfflinePlayback extends ChangeNotifier with QuietAfterDispose {
       required Future<bool> Function(Track track) isCached})
       : _network = network,
         _isCached = isCached {
-    _network.addListener(_onNetwork);
+    _network.addListener(invalidate);
   }
 
   final NetworkStatus _network;
@@ -54,7 +54,7 @@ class OfflinePlayback extends ChangeNotifier with QuietAfterDispose {
       final results = await Future.wait(tracks.map((track) async {
         if (track.isLocal) return true;
         final key = _key(track);
-        return _known[key] ?? await _pending(track, key);
+        return _pending(track, key);
       }));
       if (revision == _revision) {
         return [
@@ -80,8 +80,8 @@ class OfflinePlayback extends ChangeNotifier with QuietAfterDispose {
     return cached;
   }
 
-  void _onNetwork() {
-    // Songs cached while online are checked afresh next time.
+  /// Recheck after network or audio storage changes.
+  void invalidate() {
     _revision++;
     _known.clear();
     _checking.clear();
@@ -90,7 +90,7 @@ class OfflinePlayback extends ChangeNotifier with QuietAfterDispose {
 
   @override
   void dispose() {
-    _network.removeListener(_onNetwork);
+    _network.removeListener(invalidate);
     super.dispose();
   }
 }

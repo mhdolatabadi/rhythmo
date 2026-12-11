@@ -377,7 +377,10 @@ class _RhythmoAppState extends State<RhythmoApp> {
           token: () => _auth?.token,
           downloader: widget.trackDownloader ?? createTrackDownloader(),
           // A saved download appears among the device's music.
-          onDownloaded: _localAudio.load,
+          onDownloaded: () async {
+            _offlinePlayback.invalidate();
+            await _localAudio.load();
+          },
         );
 
   /// «ذخیره برای آفلاین» in the browser; null where the audio cache
@@ -388,13 +391,21 @@ class _RhythmoAppState extends State<RhythmoApp> {
 
   late final OfflineSongs? _offlineSongs = switch ((_audioCache, _player)) {
     (final OfflineSongStore store, final PlayerController player) =>
-      OfflineSongs(store: store, link: player.linkFor)..load(),
+      OfflineSongs(
+          store: store,
+          link: player.linkFor,
+          onStorageChanged: _offlinePlayback.invalidate)
+        ..load(),
     _ => null,
   };
 
   late final CacheController _cache = CacheController(
     cache: _audioCache,
     playing: () => _player?.track?.id,
+    onCleared: () {
+      _offlinePlayback.invalidate();
+      unawaited(_offlineSongs?.load());
+    },
   );
 
   late final _preferences =
