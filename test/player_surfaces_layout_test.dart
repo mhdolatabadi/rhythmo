@@ -115,6 +115,27 @@ void main() {
       expect(find.byType(RhythmoStateView), findsOneWidget,
           reason: 'nothing comes next');
       expect(find.text('در حال پخش · هنرمند'), findsOneWidget);
+      await tester.tap(find.byTooltip('اقدامات آهنگ'));
+      await tester.pumpAndSettle();
+      expect(find.text('پخش'), findsNothing);
+      await tester.tap(find.text('مکث'));
+      await tester.pumpAndSettle();
+      expect(player.status, PlayerStatus.paused);
+      await player.enqueue(
+          const Track(
+              id: 'next',
+              title: 'دوم',
+              contentType: 'audio/mpeg',
+              sizeBytes: 1),
+          next: false);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('اقدامات آهنگ').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حذف از صف'));
+      await tester.pumpAndSettle();
+      expect(player.upcoming, isEmpty);
+      expect(player.track?.id, 'only');
+      expect(player.status, PlayerStatus.paused);
     });
   }
 }

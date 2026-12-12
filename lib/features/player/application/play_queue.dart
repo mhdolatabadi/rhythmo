@@ -109,6 +109,22 @@ class PlayQueue {
     if (removedIndex < 0) return true;
     if (_order[_position] == removedIndex) return false;
 
+    _removeAt(removedIndex);
+    return true;
+  }
+
+  bool removeUpcoming(int index, Track expected) {
+    final position = _position + 1 + index;
+    if (index < 0 ||
+        position >= _order.length ||
+        !identical(_tracks[_order[position]], expected)) {
+      return false;
+    }
+    _removeAt(_order[position]);
+    return true;
+  }
+
+  void _removeAt(int removedIndex) {
     final removedOrderPosition = _order.indexOf(removedIndex);
     _tracks = List.unmodifiable([
       for (var i = 0; i < _tracks.length; i++)
@@ -119,7 +135,6 @@ class PlayQueue {
         if (index != removedIndex) index > removedIndex ? index - 1 : index,
     ];
     if (removedOrderPosition < _position) _position--;
-    return true;
   }
 
   /// Puts [track] right after the current one ([next] true) or at the end

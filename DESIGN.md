@@ -256,7 +256,10 @@ height; Arabic-script marks must not collide.
 - **Song actions:** Show a trailing three-dot menu on song rows and a
   three-dot overlay on song shelves. Use at least a 48 px target and label the
   control for keyboard and assistive technology. Show actions supported by the
-  track's source and the current user's permissions.
+  track's source and the current user's permissions. Use `SongRowMenu` for
+  shared playback, details and personal audio sharing. Keep a dark circular
+  backing behind the white dots over artwork. Enqueue silently until explicit
+  playback and allow removal of individual upcoming queue entries.
 - **Density:** list covers are 40px and track rows 56px tall; controls
   stay compact visually but every touch target is still at least 48px.
 - **Direction:** RTL by default. Time and transport stay left to right, as

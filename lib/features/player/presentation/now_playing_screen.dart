@@ -1,3 +1,5 @@
+import 'package:rhythmo/features/library/application/library_sync_controller.dart';
+import 'package:rhythmo/features/library/presentation/audio_sharing.dart';
 import 'package:rhythmo/features/library/data/track_artwork.dart';
 import 'package:rhythmo/core/persian_digits.dart';
 import 'dart:math';
@@ -202,6 +204,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   /// lyrics and the sleep timer already have their own buttons here.
   Future<void> _openActions(Track track) async {
     final playlists = PlaylistsScope.maybeOf(context);
+    final sync = AudioSharingScope.of(context);
     final storeLink = track.fromStore
         ? AppConfiguration.sitePage('/store/t/${track.id}')
         : null;
@@ -211,6 +214,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
       builder: (context) => _TrackActionsSheet(
         track: track,
         canAddToPlaylist: playlists?.signedIn ?? false,
+        canShare: sync?.canShareTrack(track) == true,
         canCopyLink: storeLink != null,
         canEqualize: _player.equalizer?.supported ?? false,
       ),
@@ -219,6 +223,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     switch (choice) {
       case _TrackChoice.addToPlaylist:
         await addTrackToPlaylist(context, playlists!, track);
+      case _TrackChoice.share:
+        await shareAudioFiles(context, sync!, [track]);
       case _TrackChoice.copyLink:
         await Clipboard.setData(ClipboardData(text: storeLink.toString()));
         if (!mounted) return;
@@ -305,7 +311,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
       if (_player.status == PlayerStatus.error)
         const _PlaybackError()
       else if (next != null)
-        _UpNext(track: next, onQueue: _openQueue),
+        _UpNext(player: _player, track: next, onQueue: _openQueue),
       const SizedBox(height: RhythmoSpace.xs),
       _SeekBar(
         player: _player,
@@ -818,7 +824,9 @@ class _PlaybackError extends StatelessWidget {
 }
 
 class _UpNext extends StatelessWidget {
-  const _UpNext({required this.track, required this.onQueue});
+  const _UpNext(
+      {required this.player, required this.track, required this.onQueue});
+  final PlayerController player;
 
   final Track track;
   final VoidCallback onQueue;
@@ -843,7 +851,7 @@ class _UpNext extends StatelessWidget {
           subtitle: trackSubtitle(track),
           contentPadding: EdgeInsets.zero,
           onTap: onQueue,
-          trailing: SongRowMenu(track: track),
+          trailing: SongRowMenu(track: track, player: player, queueIndex: 0),
         ),
       ],
     );
@@ -948,9 +956,10 @@ class QueueSheet extends StatelessWidget {
                     track: current,
                     seed: current.id,
                     title: current.title,
-                    subtitle: 'در حال پخش · ${trackSubtitle(current)}',
+                    subtitle:
+                        '${_playing(player) ? 'در حال پخش' : 'آهنگ فعلی'} · ${trackSubtitle(current)}',
                     active: true,
-                    trailing: SongRowMenu(track: current),
+                    trailing: SongRowMenu(track: current, player: player),
                   ),
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(
@@ -988,7 +997,8 @@ class QueueSheet extends StatelessWidget {
                               onTap: () => player.skipTo(index),
                               trailing: SongRowMenu(
                                   track: track,
-                                  onPlay: () => player.skipTo(index)),
+                                  player: player,
+                                  queueIndex: index),
                             );
                           },
                         ),
@@ -1002,7 +1012,7 @@ class QueueSheet extends StatelessWidget {
   }
 }
 
-enum _TrackChoice { addToPlaylist, copyLink, equalizer, details }
+enum _TrackChoice { share, addToPlaylist, copyLink, equalizer, details }
 
 /// The ⋮ sheet of the full-screen player: the song on top, then a short
 /// list of what can be done with it.
@@ -1010,12 +1020,14 @@ class _TrackActionsSheet extends StatelessWidget {
   const _TrackActionsSheet({
     required this.track,
     required this.canAddToPlaylist,
+    required this.canShare,
     required this.canCopyLink,
     this.canEqualize = false,
   });
 
   final Track track;
   final bool canAddToPlaylist;
+  final bool canShare;
   final bool canCopyLink;
   final bool canEqualize;
 
@@ -1057,6 +1069,9 @@ class _TrackActionsSheet extends StatelessWidget {
           if (canAddToPlaylist)
             option(_TrackChoice.addToPlaylist, RhythmoIcons.playlist,
                 'افزودن به فهرست پخش'),
+          if (canShare)
+            option(_TrackChoice.share, RhythmoIcons.shareNetwork,
+                'اشتراک‌گذاری فایل صوتی'),
           if (canCopyLink)
             option(_TrackChoice.copyLink, RhythmoIcons.link, 'کپی لینک آهنگ'),
           if (canEqualize)
@@ -1075,15 +1090,31 @@ Future<void> openTrackDetails(BuildContext context, Track track) =>
       builder: (_) => _TrackDetailsSheet(track: track),
     );
 
-/// The standard action affordance for rows that do not manage audio files.
+bool _playing(PlayerController player) =>
+    player.status == PlayerStatus.playing ||
+    player.status == PlayerStatus.buffering;
+
+/// Shared song actions with optional surface-specific commands.
 class SongRowMenu extends StatelessWidget {
   const SongRowMenu({
     super.key,
     required this.track,
     this.player,
     this.onPlay,
+    this.sync,
+    this.extraItems = const [],
+    this.queueIndex,
+    this.overArtwork = false,
+    this.onSave,
+    this.onReport,
   });
 
+  final LibrarySyncController? sync;
+  final List<PopupMenuEntry<VoidCallback>> extraItems;
+  final int? queueIndex;
+  final bool overArtwork;
+  final VoidCallback? onSave;
+  final VoidCallback? onReport;
   final Track track;
   final PlayerController? player;
   final VoidCallback? onPlay;
@@ -1104,16 +1135,18 @@ class SongRowMenu extends StatelessWidget {
     }
     final wasPlaying = player.track != null;
     final queued = await player.enqueue(track, next: next);
-    if (!queued || !wasPlaying || !context.mounted) return;
+    if (!queued || !context.mounted) return;
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-          content: Text(next ? 'آهنگ بعدی شد.' : 'آهنگ به صف اضافه شد.')));
+          content: Text(next && wasPlaying
+              ? '«${track.title}» بعد از این آهنگ پخش می‌شود.'
+              : 'آهنگ به صف اضافه شد.')));
   }
 
-  @override
-  Widget build(BuildContext context) {
+  List<PopupMenuEntry<VoidCallback>> entries(BuildContext context) {
     final playback = player;
+    final sync = this.sync ?? AudioSharingScope.of(context);
     PopupMenuItem<VoidCallback> item(
             String label, IconData icon, VoidCallback action) =>
         PopupMenuItem(
@@ -1124,21 +1157,69 @@ class SongRowMenu extends StatelessWidget {
             title: Text(label),
           ),
         );
-    return PopupMenuButton<VoidCallback>(
-      tooltip: 'اقدامات آهنگ',
-      icon: const Icon(RhythmoIcons.dotsThreeVertical),
-      onSelected: (action) => action(),
-      itemBuilder: (_) => [
-        if (onPlay case final play?) item('پخش', RhythmoIcons.playFill, play),
-        if (playback != null && playback.track?.id != track.id) ...[
+
+    final index = queueIndex;
+    final current =
+        playback != null && index == null && playback.track?.id == track.id;
+    return [
+      if (onSave case final save?)
+        item('افزودن به موسیقی من', RhythmoIcons.plusCircle, save),
+      if (current && playback.status != PlayerStatus.loading)
+        if (_playing(playback))
+          item('مکث', RhythmoIcons.pauseFill, playback.pause)
+        else
+          item('پخش', RhythmoIcons.playFill, playback.resume)
+      else if (index != null && playback != null) ...[
+        item('پخش', RhythmoIcons.playFill, () {
+          if (identical(playback.upcoming.elementAtOrNull(index), track)) {
+            playback.skipTo(index);
+          }
+        }),
+        item('حذف از صف', RhythmoIcons.minusCircle, () {
+          final removed = playback.removeUpcoming(index, track);
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+              content: Text(removed ? 'از صف حذف شد.' : 'صف تغییر کرده است.')));
+        }),
+      ] else if (!current) ...[
+        if (onPlay case final play?)
+          item('پخش', RhythmoIcons.playFill, () {
+            if (playback?.track?.id == track.id) {
+              playback?.resume();
+            } else {
+              play();
+            }
+          }),
+        if (playback != null) ...[
           item('پخش بعدی', RhythmoIcons.queue,
               () => _enqueue(context, playback, next: true)),
           item('افزودن به صف', RhythmoIcons.listPlus,
               () => _enqueue(context, playback, next: false)),
         ],
-        item('جزئیات آهنگ', RhythmoIcons.musicNotes,
-            () => openTrackDetails(context, track)),
       ],
+      if (sync != null && sync.canShareTrack(track))
+        item('اشتراک‌گذاری فایل صوتی', RhythmoIcons.shareNetwork,
+            () => shareAudioFiles(context, sync, [track])),
+      ...extraItems,
+      item('جزئیات آهنگ', RhythmoIcons.musicNotes,
+          () => openTrackDetails(context, track)),
+      if (onReport case final report?)
+        item('گزارش تخلف', RhythmoIcons.flag, report),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<VoidCallback>(
+      tooltip: onSave == null ? 'اقدامات آهنگ' : 'گزینه‌های آهنگ',
+      icon: overArtwork
+          ? const CircleAvatar(
+              radius: 16,
+              backgroundColor: RhythmoColors.artworkControl,
+              child: Icon(RhythmoIcons.dotsThreeVertical,
+                  color: RhythmoColors.highlight, size: 20))
+          : const Icon(RhythmoIcons.dotsThreeVertical),
+      onSelected: (action) => action(),
+      itemBuilder: (_) => entries(context),
     );
   }
 }

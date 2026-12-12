@@ -1,3 +1,4 @@
+import 'package:rhythmo/features/library/presentation/audio_sharing.dart';
 import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 import 'package:rhythmo/features/library/data/cover_picker.dart';
 import 'package:rhythmo/features/library/data/track_metadata.dart';
@@ -1385,12 +1386,9 @@ String _syncVerb(SyncKind kind) => switch (kind) {
     };
 
 enum _TrackAction {
-  playNext,
-  addToQueue,
   addToPlaylist,
   keepOffline,
   sendToBot,
-  shareAudio,
   uploadToServer,
   downloadToDevice,
   removeFromDevice,
@@ -1881,41 +1879,13 @@ class _TrackListState extends State<_TrackList> {
     );
   }
 
-  bool _sharingAudio = false;
-
-  Future<void> _shareAudio(List<Track> tracks) async {
-    if (_sharingAudio || widget.sync == null) return;
-    _sharingAudio = true;
-    final messenger = ScaffoldMessenger.of(context);
-    final progress = messenger.showSnackBar(const SnackBar(
-      content: Text('در حال آماده‌سازی فایل برای اشتراک‌گذاری…'),
-      duration: Duration(minutes: 5),
-    ));
-    var failed = false;
-    try {
-      await widget.sync!.shareAudio(tracks);
-    } catch (_) {
-      failed = true;
-    } finally {
-      _sharingAudio = false;
-      progress.close();
-    }
-    if (failed && mounted) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('اشتراک‌گذاری فایل ممکن نشد. دوباره امتحان کنید.'),
-      ));
-    }
-  }
-
   /// «اقدامات انتخاب‌شده‌ها»: what the row menu offers, for several songs.
   /// Listening actions apply to every song; managing ones only to the
   /// listener's own songs, as on each row.
   Widget _bulkActions(BuildContext context, List<Track> selected) {
     final own = [
       for (final track in selected)
-        if (track.addedBy == null &&
-            !track.fromStore &&
-            widget.isDeleting?.call(track.id) != true)
+        if (track.isPersonalAudio && widget.isDeleting?.call(track.id) != true)
           track
     ];
     final sync = widget.sync;
@@ -2015,12 +1985,11 @@ class _TrackListState extends State<_TrackList> {
             done();
           },
         ),
-      if (widget.sync?.canShareAudio == true &&
+      if (sync != null &&
           own.length == selected.length &&
-          own.every(
-              (track) => track.sharedVia == null && track.viaPlaylist == null))
+          own.every(sync.canShareTrack))
         item(RhythmoIcons.shareNetwork, 'اشتراک‌گذاری فایل صوتی', () {
-          _shareAudio(selected);
+          shareAudioFiles(context, sync, selected);
         }),
       if (onServer.isNotEmpty && widget.onSendManyToBot != null)
         for (final bot in widget.linkedBots)
@@ -2053,16 +2022,24 @@ class _TrackListState extends State<_TrackList> {
   Future<void> _enqueueAll(BuildContext context, List<Track> tracks,
       {required bool next}) async {
     final messenger = ScaffoldMessenger.of(context);
-    final playing = widget.player.track != null;
-    if (!playing) {
-      await _playLibraryTracks(context, widget.player, tracks);
-      return;
+    final offline = OfflinePlaybackScope.maybeOf(context);
+    if (offline != null && offline.offline) {
+      tracks = await offline.playableTracks(tracks);
+      if (!mounted) return;
+      if (tracks.isEmpty) {
+        messenger.showSnackBar(
+            const SnackBar(content: Text(offlineUnavailableMessage)));
+        return;
+      }
     }
+    final player = widget.player;
+    next = next && player.track != null;
     // «پخش بعدی» puts each one right after the current song, so going
     // backwards keeps the selection's order.
     for (final track in next ? tracks.reversed : tracks) {
-      await widget.player.enqueue(track, next: next);
+      await player.enqueue(track, next: next);
     }
+    if (!mounted) return;
     final count = persianDigits(tracks.length);
     messenger.showSnackBar(SnackBar(
         content: Text(next
@@ -2127,7 +2104,7 @@ class _TrackListState extends State<_TrackList> {
     // Someone else's track, from a collaborative playlist, is theirs to
     // manage.
     // A store song is nobody's to manage here either.
-    if (track.addedBy != null || track.fromStore) return null;
+    if (!track.isPersonalAudio) return null;
     final sync = widget.sync;
     final location = locationOf(track);
     final onServer = location != TrackLocation.device;
@@ -2145,7 +2122,42 @@ class _TrackListState extends State<_TrackList> {
       );
     }
     final error = Theme.of(context).colorScheme.error;
-    PopupMenuItem<(_TrackAction, MessengerBot?)> item(
+    void select((_TrackAction, MessengerBot?) choice) {
+      switch (choice) {
+        case (_TrackAction.addToPlaylist, _):
+          _addToPlaylist(context, track);
+        case (_TrackAction.sendToBot, final bot?):
+          widget.onSendToBot?.call(track, bot);
+        case (_TrackAction.delete, _):
+          widget.onDelete?.call(track);
+        case (_TrackAction.editMetadata, _):
+          widget.onEditMetadata?.call(track);
+        case (_TrackAction.like, _):
+          _like(context, track);
+        case (_TrackAction.keepOffline, _):
+          _keepOffline(context, offline!, track);
+        case (_TrackAction.publish, _):
+          final state = track.publishState;
+          widget.onSetPublished?.call(track,
+              state != PublishState.published && state != PublishState.pending);
+        case (_TrackAction.uploadToServer, _):
+          sync?.upload(track);
+        case (_TrackAction.downloadToDevice, _):
+          sync?.download(track);
+        case (_TrackAction.removeFromDevice, _):
+          widget.onRemoveFromDevice?.call(track);
+        case (_TrackAction.retrySync, _):
+          sync?.retry(track.id);
+        case (_TrackAction.cancelSync, _):
+          sync?.cancel(track.id);
+        case (_TrackAction.dismissSync, _):
+          sync?.dismiss(track.id);
+        case (_TrackAction.sendToBot, null):
+          break;
+      }
+    }
+
+    PopupMenuItem<VoidCallback> item(
       _TrackAction action,
       IconData icon,
       String label, {
@@ -2153,7 +2165,7 @@ class _TrackListState extends State<_TrackList> {
       bool enabled = true,
     }) =>
         PopupMenuItem(
-          value: (action, null),
+          value: () => select((action, null)),
           enabled: enabled,
           child: ListTile(
             contentPadding: EdgeInsets.zero,
@@ -2165,7 +2177,7 @@ class _TrackListState extends State<_TrackList> {
           ),
         );
 
-    final items = <PopupMenuEntry<(_TrackAction, MessengerBot?)>>[
+    final items = <PopupMenuEntry<VoidCallback>>[
       if (operation != null && operation.active)
         item(
           _TrackAction.cancelSync,
@@ -2200,18 +2212,6 @@ class _TrackListState extends State<_TrackList> {
           RhythmoIcons.cloudArrowDown,
           sync.downloadsToDevice ? 'دانلود روی دستگاه' : 'دانلود فایل',
         ),
-      if (sync?.canShareAudio == true &&
-          !track.fromStore &&
-          track.addedBy == null &&
-          track.sharedVia == null &&
-          track.viaPlaylist == null)
-        item(_TrackAction.shareAudio, RhythmoIcons.shareNetwork,
-            'اشتراک‌گذاری فایل صوتی'),
-      // What to do with the song comes first, then where it lives.
-      if (widget.player.track?.id != track.id) ...[
-        item(_TrackAction.playNext, RhythmoIcons.queue, 'پخش بعدی'),
-        item(_TrackAction.addToQueue, RhythmoIcons.listPlus, 'افزودن به صف'),
-      ],
       item(
         _TrackAction.like,
         widget.player.favorites.contains(track.id)
@@ -2239,7 +2239,7 @@ class _TrackListState extends State<_TrackList> {
           ),
         for (final bot in widget.linkedBots)
           PopupMenuItem(
-            value: (_TrackAction.sendToBot, bot),
+            value: () => select((_TrackAction.sendToBot, bot)),
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(RhythmoIcons.paperPlaneTilt),
@@ -2259,51 +2259,8 @@ class _TrackListState extends State<_TrackList> {
           destructive: true,
         ),
     ];
-    if (items.isEmpty) return null;
-    return PopupMenuButton<(_TrackAction, MessengerBot?)>(
-      tooltip: 'اقدامات آهنگ',
-      onSelected: (choice) {
-        switch (choice) {
-          case (_TrackAction.playNext || _TrackAction.addToQueue, _):
-            _enqueue(context, track, next: choice.$1 == _TrackAction.playNext);
-          case (_TrackAction.addToPlaylist, _):
-            _addToPlaylist(context, track);
-          case (_TrackAction.sendToBot, final bot?):
-            widget.onSendToBot?.call(track, bot);
-          case (_TrackAction.delete, _):
-            widget.onDelete?.call(track);
-          case (_TrackAction.editMetadata, _):
-            widget.onEditMetadata?.call(track);
-          case (_TrackAction.like, _):
-            _like(context, track);
-          case (_TrackAction.keepOffline, _):
-            _keepOffline(context, offline!, track);
-          case (_TrackAction.publish, _):
-            final state = track.publishState;
-            widget.onSetPublished?.call(
-                track,
-                state != PublishState.published &&
-                    state != PublishState.pending);
-          case (_TrackAction.uploadToServer, _):
-            sync?.upload(track);
-          case (_TrackAction.shareAudio, _):
-            _shareAudio([track]);
-          case (_TrackAction.downloadToDevice, _):
-            sync?.download(track);
-          case (_TrackAction.removeFromDevice, _):
-            widget.onRemoveFromDevice?.call(track);
-          case (_TrackAction.retrySync, _):
-            sync?.retry(track.id);
-          case (_TrackAction.cancelSync, _):
-            sync?.cancel(track.id);
-          case (_TrackAction.dismissSync, _):
-            sync?.dismiss(track.id);
-          case (_TrackAction.sendToBot, null):
-            break;
-        }
-      },
-      itemBuilder: (context) => items,
-    );
+    return SongRowMenu(
+        track: track, player: widget.player, sync: sync, extraItems: items);
   }
 
   Future<void> _keepOffline(
@@ -2332,26 +2289,10 @@ class _TrackListState extends State<_TrackList> {
     }
   }
 
-  Future<void> _enqueue(BuildContext context, Track track,
-      {required bool next}) async {
-    final playing = widget.player.track != null;
-    await widget.player.enqueue(track, next: next);
-    if (!context.mounted || !playing) return;
-    _message(
-        context,
-        next
-            ? '«${track.title}» بعد از این آهنگ پخش می‌شود.'
-            : '«${track.title}» به آخر صف رفت.');
-  }
-
   Future<void> _addToPlaylist(BuildContext context, Track track) async {
     final controller = widget.playlists;
     if (controller == null) return;
     await addTrackToPlaylist(context, controller, track);
-  }
-
-  void _message(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   /// Whether the lecture section, and which of its topics, are open; kept
@@ -2775,20 +2716,20 @@ class _TrackRow extends StatelessWidget {
 
   Future<void> _openContextMenu(BuildContext context, Offset position) async {
     final menu = actions;
-    if (menu is! PopupMenuButton<(_TrackAction, MessengerBot?)>) return;
+    if (menu is! SongRowMenu) return;
     final overlay =
         Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
     final point = overlay.globalToLocal(position);
-    final choice = await showMenu<(_TrackAction, MessengerBot?)>(
+    final choice = await showMenu<VoidCallback>(
       context: context,
       position: RelativeRect.fromRect(
         Rect.fromLTWH(point.dx, point.dy, 0, 0),
         Offset.zero & overlay.size,
       ),
-      items: menu.itemBuilder(context),
+      items: menu.entries(context),
     );
     if (!context.mounted) return;
-    if (choice != null) menu.onSelected?.call(choice);
+    choice?.call();
   }
 
   @override
@@ -4048,6 +3989,8 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
                               icon: const Icon(RhythmoIcons.plusCircle),
                             ),
                             StoreSongMenu(
+                              track: track,
+                              player: widget.player,
                               saving: saving,
                               onSave: save,
                               onReport: () =>

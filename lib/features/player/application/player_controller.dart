@@ -596,20 +596,37 @@ class PlayerController extends ChangeNotifier {
     await _start(queue.skipTo(index));
   }
 
+  bool removeUpcoming(int index, Track expected) {
+    if (_queue?.removeUpcoming(index, expected) != true) return false;
+    _queueChanged();
+    return true;
+  }
+
   /// Queues [track] to play right after the current one ([next] true) or
-  /// after everything already queued. With nothing playing it simply plays.
+  /// after everything already queued. An empty queue is staged for explicit play.
   /// Returns false when [track] is the one playing now.
   Future<bool> enqueue(Track track, {required bool next}) async {
     final queue = _queue;
     if (queue == null) {
-      await play(track);
-      return true;
+      _queue = PlayQueue([track], random: _random)
+        ..repeat = _repeat
+        ..shuffled = _shuffle;
+      _track = track;
+      _position = Duration.zero;
+      _duration = track.duration;
+      _restored = true;
+      _status = PlayerStatus.idle;
+    } else if (!queue.enqueue(track, next: next)) {
+      return false;
     }
-    if (!queue.enqueue(track, next: next)) return false;
+    _queueChanged();
+    return true;
+  }
+
+  void _queueChanged() {
     notifyListeners();
     _remember();
     unawaited(_replanPreload());
-    return true;
   }
 
   /// Tapping a row respects queue mode; explicit play-all uses [playFrom].

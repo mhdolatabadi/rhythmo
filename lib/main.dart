@@ -1,3 +1,4 @@
+import 'package:rhythmo/features/library/presentation/audio_sharing.dart';
 import 'dart:async';
 
 import 'package:rhythmo/features/library/data/track_artwork.dart';
@@ -524,16 +525,18 @@ class _RhythmoAppState extends State<RhythmoApp> {
         builder: (context, _) => MaterialApp(
           title: 'rhythmo',
           builder: (context, child) {
-            final page = TrackArtworkScope(
-              controller: _artwork,
-              child: OfflinePlaybackScope(
-                playback: _offlinePlayback,
-                child: OfflineStrip(
-                  network: _network,
-                  child: child ?? const SizedBox.shrink(),
-                ),
-              ),
-            );
+            final page = AudioSharingScope(
+                sync: _sync,
+                child: TrackArtworkScope(
+                  controller: _artwork,
+                  child: OfflinePlaybackScope(
+                    playback: _offlinePlayback,
+                    child: OfflineStrip(
+                      network: _network,
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ),
+                ));
             // Screens pushed over everything, like the full-screen player,
             // still reach the listener's playlists.
             final withSongs = switch (_offlineSongs) {

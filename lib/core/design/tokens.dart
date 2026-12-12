@@ -66,6 +66,7 @@ abstract final class RhythmoColors {
   static const highlight = Color(0xFFFFFFFF);
   static const shadow = Color(0x73000000);
   static const scrim = Color(0x9E000000);
+  static const artworkControl = Color(0xDD000000);
   static const transparent = Color(0x00000000);
 
   /// Under the now-playing screen while it is dragged down.

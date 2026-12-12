@@ -328,6 +328,10 @@ class Track {
   /// Present only for audio discovered on this device (usually content://).
   final Uri? sourceUri;
 
+  /// Personal file actions must never apply to borrowed or catalog tracks.
+  bool get isPersonalAudio =>
+      !fromStore && addedBy == null && sharedVia == null && viaPlaylist == null;
+
   bool get isLocal => sourceUri != null;
 
   /// Where a cloud track came from: `upload`, or the bot that imported it

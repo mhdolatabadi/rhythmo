@@ -270,7 +270,8 @@ class _Card extends StatelessWidget {
       PositionedDirectional(
         top: 0,
         end: 0,
-        child: SongRowMenu(track: song, player: player, onPlay: onTap),
+        child: SongRowMenu(
+            overArtwork: true, track: song, player: player, onPlay: onTap),
       ),
     ]);
   }
