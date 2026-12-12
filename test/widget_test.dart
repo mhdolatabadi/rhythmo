@@ -675,6 +675,7 @@ void main() {
       await tester.tap(find.text('mix').first);
       await tester.pumpAndSettle();
       expect(find.text('نیاز به اینترنت'), findsOneWidget);
+      expect(find.byTooltip('اقدامات آهنگ'), findsNWidgets(2));
       await tester.tap(find.text('Remote first'));
       await tester.pumpAndSettle();
       expect(find.textContaining('این آهنگ روی دستگاه نیست'), findsOneWidget);

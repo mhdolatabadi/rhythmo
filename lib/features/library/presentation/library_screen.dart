@@ -1,3 +1,4 @@
+import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 import 'package:rhythmo/features/library/data/cover_picker.dart';
 import 'package:rhythmo/features/library/data/track_metadata.dart';
 import 'package:rhythmo/features/library/data/track_artwork.dart';
@@ -1713,7 +1714,8 @@ class _TrackGroupScreen extends StatelessWidget {
                                   current: player.track?.id == track.id,
                                   onTap: () =>
                                       player.playTapped(groupTracks, index),
-                                  actions: null,
+                                  actions:
+                                      SongRowMenu(track: track, player: player),
                                 );
                               },
                             ),
@@ -2380,7 +2382,8 @@ class _TrackListState extends State<_TrackList> {
           widget.player.playTapped(list, index);
         }
       },
-      actions: _actionsFor(context, track),
+      actions: _actionsFor(context, track) ??
+          SongRowMenu(track: track, player: widget.player),
       sync: widget.sync?.operationFor(track.id),
       sourceLabel: widget.asSliver ? 'موسیقی من' : null,
       liked: widget.player.favorites.contains(track.id),

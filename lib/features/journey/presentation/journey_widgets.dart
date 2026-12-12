@@ -1,3 +1,4 @@
+import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 import 'package:rhythmo/core/design/design.dart';
 import 'package:rhythmo/features/journey/presentation/monthly_card_section.dart';
 import 'dart:math';
@@ -249,14 +250,13 @@ class _JourneyScreen extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                          trailing: IconButton(
-                            tooltip: 'پخش ${track.title}',
-                            icon: const Icon(RhythmoIcons.playFill),
-                            onPressed: () => player.playFrom(
-                              suggestions,
-                              suggestions.indexOf(track),
-                            ),
-                          ),
+                          onTap: () => player.playFrom(
+                              suggestions, suggestions.indexOf(track)),
+                          trailing: SongRowMenu(
+                              track: track,
+                              player: player,
+                              onPlay: () => player.playFrom(
+                                  suggestions, suggestions.indexOf(track))),
                         ),
                       const SizedBox(height: 24),
                       Text(

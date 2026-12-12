@@ -1,3 +1,4 @@
+import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 import 'package:rhythmo/core/persian_digits.dart';
 import 'package:flutter/material.dart';
 import 'package:rhythmo/features/social/presentation/social_scope.dart';
@@ -429,13 +430,16 @@ class _Contents extends StatelessWidget {
                                 ],
                               ),
                           },
-                          trailing: playlist.isPublic
-                              ? LikeButton(
+                          trailing:
+                              Row(mainAxisSize: MainAxisSize.min, children: [
+                            if (playlist.isPublic)
+                              LikeButton(
                                   track: track,
                                   favorites: player.favorites,
                                   showCount: true,
-                                  onSignIn: onSignIn)
-                              : null,
+                                  onSignIn: onSignIn),
+                            SongRowMenu(track: track, player: player),
+                          ]),
                           onTap: () => playPlaylist(context, player, tracks,
                               selected: index),
                         ),

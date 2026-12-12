@@ -8,6 +8,7 @@ import 'package:rhythmo/app/app_configuration.dart';
 import 'package:rhythmo/features/playlists/presentation/add_to_playlist.dart';
 import 'package:rhythmo/core/design/design.dart';
 import 'package:rhythmo/core/format_size.dart';
+import 'package:rhythmo/core/offline/offline_playback.dart';
 import 'package:rhythmo/core/widgets/rhythmo_icons.dart';
 import 'package:rhythmo/features/auth/presentation/sign_in_prompt.dart';
 import 'package:rhythmo/features/library/data/track.dart';
@@ -195,13 +196,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     if (lyrics != null) openLyrics(context, _player, lyrics);
   }
 
-  void _openDetails(Track track) {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      builder: (_) => _TrackDetailsSheet(track: track),
-    );
-  }
+  void _openDetails(Track track) => openTrackDetails(context, track);
 
   /// «گزینه‌های آهنگ»: what to do with the playing song. Liking, the queue,
   /// lyrics and the sleep timer already have their own buttons here.
@@ -848,6 +843,7 @@ class _UpNext extends StatelessWidget {
           subtitle: trackSubtitle(track),
           contentPadding: EdgeInsets.zero,
           onTap: onQueue,
+          trailing: SongRowMenu(track: track),
         ),
       ],
     );
@@ -954,6 +950,7 @@ class QueueSheet extends StatelessWidget {
                     title: current.title,
                     subtitle: 'در حال پخش · ${trackSubtitle(current)}',
                     active: true,
+                    trailing: SongRowMenu(track: current),
                   ),
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(
@@ -989,6 +986,9 @@ class QueueSheet extends StatelessWidget {
                               title: track.title,
                               subtitle: trackSubtitle(track),
                               onTap: () => player.skipTo(index),
+                              trailing: SongRowMenu(
+                                  track: track,
+                                  onPlay: () => player.skipTo(index)),
                             );
                           },
                         ),
@@ -1064,6 +1064,81 @@ class _TrackActionsSheet extends StatelessWidget {
           option(_TrackChoice.details, RhythmoIcons.musicNotes, 'جزئیات آهنگ'),
         ],
       ),
+    );
+  }
+}
+
+Future<void> openTrackDetails(BuildContext context, Track track) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (_) => _TrackDetailsSheet(track: track),
+    );
+
+/// The standard action affordance for rows that do not manage audio files.
+class SongRowMenu extends StatelessWidget {
+  const SongRowMenu({
+    super.key,
+    required this.track,
+    this.player,
+    this.onPlay,
+  });
+
+  final Track track;
+  final PlayerController? player;
+  final VoidCallback? onPlay;
+
+  Future<void> _enqueue(BuildContext context, PlayerController player,
+      {required bool next}) async {
+    final offline = OfflinePlaybackScope.maybeOf(context);
+    if (offline != null && offline.offline) {
+      final playable = await offline.playableTracks([track]);
+      if (!context.mounted) return;
+      if (playable.isEmpty) {
+        ScaffoldMessenger.maybeOf(context)
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+              const SnackBar(content: Text(offlineUnavailableMessage)));
+        return;
+      }
+    }
+    final wasPlaying = player.track != null;
+    final queued = await player.enqueue(track, next: next);
+    if (!queued || !wasPlaying || !context.mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          content: Text(next ? 'آهنگ بعدی شد.' : 'آهنگ به صف اضافه شد.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final playback = player;
+    PopupMenuItem<VoidCallback> item(
+            String label, IconData icon, VoidCallback action) =>
+        PopupMenuItem(
+          value: action,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(icon),
+            title: Text(label),
+          ),
+        );
+    return PopupMenuButton<VoidCallback>(
+      tooltip: 'اقدامات آهنگ',
+      icon: const Icon(RhythmoIcons.dotsThreeVertical),
+      onSelected: (action) => action(),
+      itemBuilder: (_) => [
+        if (onPlay case final play?) item('پخش', RhythmoIcons.playFill, play),
+        if (playback != null && playback.track?.id != track.id) ...[
+          item('پخش بعدی', RhythmoIcons.queue,
+              () => _enqueue(context, playback, next: true)),
+          item('افزودن به صف', RhythmoIcons.listPlus,
+              () => _enqueue(context, playback, next: false)),
+        ],
+        item('جزئیات آهنگ', RhythmoIcons.musicNotes,
+            () => openTrackDetails(context, track)),
+      ],
     );
   }
 }

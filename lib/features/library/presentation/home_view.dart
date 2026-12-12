@@ -254,6 +254,7 @@ class HomeView extends StatelessWidget {
                             const SizedBox(width: RhythmoSpace.sm),
                         itemBuilder: (context, index) => _ShelfItem(
                           track: newest[index],
+                          player: player,
                           onTap: () => _play(context, newest, index),
                         ),
                       ),
@@ -271,6 +272,7 @@ class HomeView extends StatelessWidget {
                             const SizedBox(width: RhythmoSpace.md),
                         itemBuilder: (context, index) => _ShelfItem(
                           track: played[index],
+                          player: player,
                           size: _ShelfItem.railSize,
                           onTap: () => _play(context, played, index),
                         ),
@@ -460,7 +462,12 @@ class _ResumeCard extends StatelessWidget {
 
 /// One cover on a shelf, with its title and artist.
 class _ShelfItem extends StatelessWidget {
-  const _ShelfItem({required this.track, required this.onTap, this.size = 88});
+  const _ShelfItem({
+    required this.track,
+    required this.player,
+    required this.onTap,
+    this.size = 88,
+  });
 
   static const double height = 88 + 44;
 
@@ -469,6 +476,7 @@ class _ShelfItem extends StatelessWidget {
   static const double railHeight = railSize + 48;
 
   final Track track;
+  final PlayerController player;
   final VoidCallback onTap;
   final double size;
 
@@ -483,7 +491,17 @@ class _ShelfItem extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            RhythmoArtworkTile(seed: track.id, track: track, size: size),
+            Stack(
+              children: [
+                RhythmoArtworkTile(seed: track.id, track: track, size: size),
+                PositionedDirectional(
+                  top: 0,
+                  end: 0,
+                  child:
+                      SongRowMenu(track: track, player: player, onPlay: onTap),
+                ),
+              ],
+            ),
             const SizedBox(height: RhythmoSpace.xs),
             Text(
               track.title,
