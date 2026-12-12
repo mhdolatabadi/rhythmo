@@ -253,6 +253,10 @@ height; Arabic-script marks must not collide.
 - **Spacing rhythm:** 4/8/12/16/20/24/32/48. The app is compact: use tight
   steps (4–8) inside a group and 12–16 between groups, with more space
   above a heading than below it. 24 and up are rare.
+- **Song actions:** Show a trailing three-dot menu on song rows and a
+  three-dot overlay on song shelves. Use at least a 48 px target and label the
+  control for keyboard and assistive technology. Show actions supported by the
+  track's source and the current user's permissions.
 - **Density:** list covers are 40px and track rows 56px tall; controls
   stay compact visually but every touch target is still at least 48px.
 - **Direction:** RTL by default. Time and transport stay left to right, as

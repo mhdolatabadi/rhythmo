@@ -87,6 +87,7 @@ class ForYouListScreen extends StatelessWidget {
                       subtitle: Text(trackSubtitle(track),
                           maxLines: 1, overflow: TextOverflow.ellipsis),
                       onTap: () => player.playTapped(tracks, index),
+                      trailing: SongRowMenu(track: track, player: player),
                     );
                   },
                 ),

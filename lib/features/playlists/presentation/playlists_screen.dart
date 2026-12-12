@@ -1,3 +1,4 @@
+import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 import 'package:rhythmo/core/search_text.dart';
 import 'package:rhythmo/core/persian_digits.dart';
 import 'package:flutter/material.dart';
@@ -819,6 +820,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                       onShare:
                           current.isOwner && !current.isLocal ? _share : null,
                       onSelectTracks: _selectTracks,
+                      player: widget.player,
                       onTapTrack: (index) => playPlaylist(
                           context, widget.player, current.tracks,
                           selected: index),
@@ -880,6 +882,7 @@ class _PlaylistBody extends StatelessWidget {
     required this.onShare,
     required this.onSelectTracks,
     required this.onTapTrack,
+    required this.player,
     required this.onRemoveTrack,
     required this.onReorder,
   });
@@ -895,6 +898,7 @@ class _PlaylistBody extends StatelessWidget {
   final VoidCallback? onShare;
   final VoidCallback onSelectTracks;
   final void Function(int index) onTapTrack;
+  final PlayerController player;
   final void Function(Track track) onRemoveTrack;
   final void Function(int oldIndex, int newIndex) onReorder;
 
@@ -988,6 +992,7 @@ class _PlaylistBody extends StatelessWidget {
                     key: ValueKey(track.id),
                     index: index,
                     track: track,
+                    player: player,
                     playing: track.id == playingId,
                     onTap: () => onTapTrack(index),
                     onRemove: playlist.canRemove(track) && !saving
@@ -1299,6 +1304,7 @@ class _PlaylistTrackRow extends StatelessWidget {
     super.key,
     required this.index,
     required this.track,
+    required this.player,
     required this.playing,
     required this.onTap,
     required this.onRemove,
@@ -1308,6 +1314,7 @@ class _PlaylistTrackRow extends StatelessWidget {
 
   final int index;
   final Track track;
+  final PlayerController player;
   final bool playing;
   final VoidCallback onTap;
   final VoidCallback? onRemove;
@@ -1385,6 +1392,7 @@ class _PlaylistTrackRow extends StatelessWidget {
                       ],
                     ),
                   ),
+                  SongRowMenu(track: track, player: player),
                   if (canRemove)
                     IconButton(
                       tooltip: 'حذف از فهرست پخش',
@@ -1477,6 +1485,7 @@ class _TrackPickerState extends State<_TrackPicker> {
                             final track = tracks[index];
                             return CheckboxListTile(
                               value: selected.contains(track.id),
+                              secondary: SongRowMenu(track: track),
                               title: Text(track.title,
                                   maxLines: 2, overflow: TextOverflow.ellipsis),
                               subtitle: track.artist?.trim().isNotEmpty == true

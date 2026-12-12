@@ -253,6 +253,19 @@ final List<_Scene> _reviewScenes = [
       expect(find.text('نیاز به اینترنت'), findsWidgets);
     }
   ),
+  (
+    'playlist-song-actions',
+    false,
+    (t) async {
+      await t.tap(find.text('فهرست‌ها').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('mix').first);
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('اقدامات آهنگ').first);
+      await t.pumpAndSettle();
+      expect(find.text('جزئیات آهنگ'), findsOneWidget);
+    }
+  ),
   ('search-actions', false, _searchActions),
   ('admin', false, (t) => _openAdmin(t, inbox: true)),
   (

@@ -111,6 +111,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(RhythmoTrackRow), findsOneWidget);
+      expect(find.byTooltip('اقدامات آهنگ'), findsOneWidget);
       expect(find.byType(RhythmoStateView), findsOneWidget,
           reason: 'nothing comes next');
       expect(find.text('در حال پخش · هنرمند'), findsOneWidget);

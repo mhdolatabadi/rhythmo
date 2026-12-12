@@ -428,6 +428,20 @@ void main() {
       expect(api.calls.where((call) => call.startsWith('shared:')), isEmpty);
     });
 
+    testWidgets('a shared song menu opens its details without playing',
+        (tester) async {
+      final (tracks, _) = await pump(tester, token);
+      await tester.tap(find.byTooltip('اقدامات آهنگ'));
+      await tester.pumpAndSettle();
+      expect(find.text('ویرایش اطلاعات آهنگ'), findsNothing);
+      await tester.tap(find.text('جزئیات آهنگ'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('جزئیات آهنگ'), findsOneWidget);
+      expect(find.text('عنوان'), findsOneWidget);
+      expect(tracks.calls.where((call) => call.startsWith('shared:')), isEmpty);
+    });
+
     testWidgets('shows who shared it and plays a track', (tester) async {
       final (tracks, _) = await pump(tester, token);
 

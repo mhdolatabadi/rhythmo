@@ -1,3 +1,4 @@
+import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:rhythmo/core/design/design.dart';
 import 'package:rhythmo/core/persian_digits.dart';
@@ -173,7 +174,10 @@ class LikedSongsScreen extends StatelessWidget {
                       subtitle: song.artist ?? 'خواننده‌ی نامشخص',
                       active: player.track?.id == song.id,
                       onTap: () => player.playTapped(songs, index - 1),
-                      trailing: LikeButton(track: song, favorites: favorites),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        LikeButton(track: song, favorites: favorites),
+                        SongRowMenu(track: song, player: player),
+                      ]),
                     );
                   },
                 ),

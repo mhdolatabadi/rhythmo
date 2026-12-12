@@ -1,3 +1,4 @@
+import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:rhythmo/core/persian_digits.dart';
@@ -147,7 +148,10 @@ class _MonthlyCardSectionState extends State<MonthlyCardSection> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(track.title,
                           maxLines: 1, overflow: TextOverflow.ellipsis),
-                      trailing: Text('${persianDigits(plays[track.id]!)} بار')),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text('${persianDigits(plays[track.id]!)} بار'),
+                        SongRowMenu(track: track),
+                      ])),
                 if (plays.isEmpty)
                   const Text('برای این ماه هنوز شنیدنی ثبت نشده است.'),
                 const SizedBox(height: 12),

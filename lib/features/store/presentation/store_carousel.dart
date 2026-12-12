@@ -4,6 +4,7 @@ import 'package:rhythmo/core/persian_digits.dart';
 import 'package:rhythmo/core/widgets/rhythmo_icons.dart';
 import 'package:rhythmo/features/library/data/track.dart';
 import 'package:rhythmo/features/player/application/player_controller.dart';
+import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 import 'package:rhythmo/features/store/application/store_controller.dart';
 import 'package:rhythmo/features/store/data/store_catalog.dart';
 
@@ -110,6 +111,7 @@ class _StoreCarouselState extends State<StoreCarousel> {
                           const SizedBox(width: RhythmoSpace.md),
                       itemBuilder: (context, index) => _Card(
                         song: songs[index],
+                        player: widget.player,
                         playing: widget.player.track?.id == songs[index].id,
                         likes: widget.player.favorites.countFor(songs[index]),
                         rank: widget.numbered ? index + 1 : null,
@@ -163,6 +165,7 @@ class _Placeholders extends StatelessWidget {
 class _Card extends StatelessWidget {
   const _Card({
     required this.song,
+    required this.player,
     required this.playing,
     required this.likes,
     required this.onTap,
@@ -170,6 +173,7 @@ class _Card extends StatelessWidget {
   });
 
   final Track song;
+  final PlayerController player;
   final bool playing;
   final int likes;
   final VoidCallback onTap;
@@ -182,7 +186,7 @@ class _Card extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final artist = song.artist ?? 'خواننده‌ی نامشخص';
-    return Semantics(
+    final card = Semantics(
       button: true,
       label: [
         song.title,
@@ -261,5 +265,13 @@ class _Card extends StatelessWidget {
         ),
       ),
     );
+    return Stack(children: [
+      card,
+      PositionedDirectional(
+        top: 0,
+        end: 0,
+        child: SongRowMenu(track: song, player: player, onPlay: onTap),
+      ),
+    ]);
   }
 }
