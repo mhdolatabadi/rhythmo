@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:rhythmo/core/widgets/rhythmo_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhythmo/core/api/api_client.dart';
+import 'package:rhythmo/core/network/network_status.dart';
+import 'package:rhythmo/core/offline/offline_playback.dart';
 import 'package:rhythmo/features/library/data/track.dart';
 import 'package:rhythmo/features/player/application/player_controller.dart';
 import 'package:rhythmo/features/playlists/application/playlists_controller.dart';
@@ -390,6 +392,41 @@ void main() {
       await tester.pumpAndSettle();
       return (tracks, playlists);
     }
+
+    testWidgets('guest play all offline keeps the shared track authorization',
+        (tester) async {
+      final api = FakeTracksApi();
+      final engine = FakeAudioEngine();
+      final playlist = sharedMix();
+      final network = NetworkStatus()..reportFailure();
+      final offline =
+          OfflinePlayback(network: network, isCached: (_) async => true);
+      final player = PlayerController(
+          api: api,
+          engine: engine,
+          token: () => null,
+          isCached: (_) async => true);
+      final playlists = PlaylistsController(
+          api: FakePlaylistsApi()..shared[token] = playlist, token: () => null);
+      addTearDown(network.dispose);
+      addTearDown(offline.dispose);
+      addTearDown(player.dispose);
+      addTearDown(playlists.dispose);
+      await tester.pumpWidget(OfflinePlaybackScope(
+        playback: offline,
+        child: MaterialApp(
+          home: SharedPlaylistScreen(
+              shareToken: token, controller: playlists, player: player),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('پخش همه'));
+      await tester.pumpAndSettle();
+
+      expect(engine.loads.map((load) => load.$1), ['s1']);
+      expect(player.track?.sharedVia, token);
+      expect(api.calls.where((call) => call.startsWith('shared:')), isEmpty);
+    });
 
     testWidgets('shows who shared it and plays a track', (tester) async {
       final (tracks, _) = await pump(tester, token);

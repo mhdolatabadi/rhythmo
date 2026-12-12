@@ -8,6 +8,7 @@ import 'package:rhythmo/features/library/data/track_artwork.dart';
 import 'package:rhythmo/features/player/application/player_controller.dart';
 import 'package:rhythmo/features/playlists/application/playlists_controller.dart';
 import 'package:rhythmo/features/playlists/data/playlist.dart';
+import 'package:rhythmo/features/playlists/presentation/playlist_playback.dart';
 import 'package:rhythmo/features/playlists/presentation/channel_sync_sheet.dart';
 import 'package:rhythmo/features/playlists/presentation/collab_sheet.dart';
 import 'package:rhythmo/features/playlists/presentation/shared_playlist_screen.dart';
@@ -806,9 +807,11 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                       editing: editingTracks,
                       onToggleEditing: () =>
                           setState(() => editingTracks = !editingTracks),
-                      onPlay: () => widget.player.playFrom(current.tracks, 0),
-                      onShuffle: () =>
-                          widget.player.playShuffled(current.tracks),
+                      onPlay: () =>
+                          playPlaylist(context, widget.player, current.tracks),
+                      onShuffle: () => playPlaylist(
+                          context, widget.player, current.tracks,
+                          shuffle: true),
                       // A playlist kept only on this phone is never shared.
                       onCollab: current.canManage && !current.isLocal
                           ? _collab
@@ -816,8 +819,9 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                       onShare:
                           current.isOwner && !current.isLocal ? _share : null,
                       onSelectTracks: _selectTracks,
-                      onTapTrack: (index) =>
-                          widget.player.playTapped(current.tracks, index),
+                      onTapTrack: (index) => playPlaylist(
+                          context, widget.player, current.tracks,
+                          selected: index),
                       onRemoveTrack: _removeTrack,
                       onReorder: _reorder,
                     ),
@@ -1317,6 +1321,7 @@ class _PlaylistTrackRow extends StatelessWidget {
     final artist = track.artist?.trim().isNotEmpty == true
         ? track.artist!
         : 'خواننده نامشخص';
+    final offlineStatus = playlistOfflineStatus(context, track);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: RhythmoSpace.xxs),
       child: Material(
@@ -1373,6 +1378,10 @@ class _PlaylistTrackRow extends StatelessWidget {
                           style: theme.textTheme.bodySmall
                               ?.copyWith(color: colors.onSurfaceVariant),
                         ),
+                        if (offlineStatus != null)
+                          Text(offlineStatus,
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: colors.onSurfaceVariant)),
                       ],
                     ),
                   ),

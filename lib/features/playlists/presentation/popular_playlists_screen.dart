@@ -12,6 +12,7 @@ import 'package:rhythmo/features/player/application/player_controller.dart';
 import 'package:rhythmo/features/player/presentation/mini_player.dart';
 import 'package:rhythmo/features/playlists/application/playlists_controller.dart';
 import 'package:rhythmo/features/playlists/data/playlist.dart';
+import 'package:rhythmo/features/playlists/presentation/playlist_playback.dart';
 import 'package:rhythmo/features/playlists/presentation/shared_playlist_screen.dart';
 import 'package:rhythmo/features/identify/application/identify_controller.dart';
 import 'package:rhythmo/features/store/application/store_controller.dart';
@@ -73,7 +74,7 @@ class _PopularPlaylistsScreenState extends State<PopularPlaylistsScreen> {
       if (shared.tracks.isEmpty) {
         _say('این فهرست پخش آهنگی ندارد.');
       } else {
-        await widget.player.playFrom(shared.tracks, 0);
+        await playPlaylist(context, widget.player, shared.tracks);
       }
     } on SharedPlaylistUnavailable {
       _say('این فهرست پخش دیگر عمومی نیست.');

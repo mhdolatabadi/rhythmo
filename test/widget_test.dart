@@ -202,6 +202,7 @@ Future<void> _pumpApp(
   FakeTracksApi? tracks,
   TrackDownloader? trackDownloader,
   FakeAudioCache? cache,
+  FakeAudioEngine? engine,
   FakeBotsApi? bots,
   PlaylistsApi? playlists,
   LinkImportsApi? linkImports,
@@ -219,7 +220,7 @@ Future<void> _pumpApp(
     tokenStore: tokenStore,
     tracksApi: tracks ?? FakeTracksApi(),
     trackDownloader: trackDownloader,
-    audioEngine: FakeAudioEngine(),
+    audioEngine: engine ?? FakeAudioEngine(),
     audioCache: cache ?? FakeAudioCache(),
     botsApi: bots,
     playlistsApi: playlists,
@@ -644,6 +645,49 @@ void main() {
     expect(find.text('Remote on Home'), findsOneWidget);
     expect(find.text('تازه اضافه‌شده'), findsNothing);
   });
+
+  for (final shuffle in [false, true]) {
+    testWidgets('playlist offline skips unavailable audio (shuffle=$shuffle)',
+        (tester) async {
+      const songs = [
+        Track(
+            id: 'missing',
+            title: 'Remote first',
+            contentType: 'audio/mpeg',
+            sizeBytes: 1),
+        Track(
+            id: 'kept',
+            title: 'Cached second',
+            contentType: 'audio/mpeg',
+            sizeBytes: 1),
+      ];
+      final api = FakeTracksApi([...songs]);
+      final engine = FakeAudioEngine();
+      await _pumpApp(tester,
+          tokenStore: MemoryTokenStore('valid-token'),
+          tracks: api,
+          playlists: FakePlaylistsApi()..tracks = songs,
+          cache: FakeAudioCache(files: {'kept': 1}),
+          engine: engine,
+          healthCheck: () async => throw Exception('offline'));
+      await tester.tap(find.widgetWithText(Tab, 'فهرست‌ها'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('mix').first);
+      await tester.pumpAndSettle();
+      expect(find.text('نیاز به اینترنت'), findsOneWidget);
+      await tester.tap(find.text('Remote first'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('این آهنگ روی دستگاه نیست'), findsOneWidget);
+      expect(engine.loads, isEmpty);
+
+      await tester.tap(shuffle
+          ? find.byTooltip('پخش تصادفی')
+          : find.widgetWithText(FilledButton, 'پخش'));
+      await tester.pumpAndSettle();
+      expect(engine.loads.map((load) => load.$1), ['kept']);
+      expect(api.calls.where((call) => call.startsWith('stream:')), isEmpty);
+    });
+  }
 
   testWidgets('a saved valid token restores the session', (tester) async {
     await _pumpApp(tester, tokenStore: MemoryTokenStore('valid-token'));
