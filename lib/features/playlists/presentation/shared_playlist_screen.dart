@@ -12,6 +12,7 @@ import 'package:rhythmo/features/likes/presentation/liked_songs_screen.dart';
 import 'package:rhythmo/features/playlists/application/playlists_controller.dart';
 import 'package:rhythmo/features/library/data/track_artwork.dart';
 import 'package:rhythmo/features/playlists/data/playlist.dart';
+import 'package:rhythmo/features/playlists/presentation/playlist_playback.dart';
 import 'package:rhythmo/features/notifications/data/notifications.dart';
 
 /// A playlist someone shared by link: its tracks can be played, not changed.
@@ -366,7 +367,7 @@ class _Contents extends StatelessWidget {
                         foregroundColor:
                             Theme.of(context).colorScheme.onPrimary,
                       ),
-                      onPressed: () => player.playFrom(tracks, 0),
+                      onPressed: () => playPlaylist(context, player, tracks),
                       icon: const Icon(RhythmoIcons.playFill),
                     ),
                 ],
@@ -386,6 +387,7 @@ class _Contents extends StatelessWidget {
                   itemCount: tracks.length,
                   itemBuilder: (context, index) {
                     final track = tracks[index];
+                    final offlineStatus = playlistOfflineStatus(context, track);
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 2),
                       child: Material(
@@ -411,10 +413,22 @@ class _Contents extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: track.artist == null
-                              ? null
-                              : Text(track.artist!,
-                                  maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: switch ((track.artist, offlineStatus)) {
+                            (null, null) => null,
+                            (final artist?, null) => Text(artist,
+                                maxLines: 1, overflow: TextOverflow.ellipsis),
+                            (final artist, final status?) => Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (artist != null)
+                                    Text(artist,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis),
+                                  Text(status),
+                                ],
+                              ),
+                          },
                           trailing: playlist.isPublic
                               ? LikeButton(
                                   track: track,
@@ -422,7 +436,8 @@ class _Contents extends StatelessWidget {
                                   showCount: true,
                                   onSignIn: onSignIn)
                               : null,
-                          onTap: () => player.playTapped(tracks, index),
+                          onTap: () => playPlaylist(context, player, tracks,
+                              selected: index),
                         ),
                       ),
                     );

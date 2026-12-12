@@ -111,11 +111,13 @@ Future<void> _pump(WidgetTester tester, Size logical, double ratio,
       listed('جاده', likes: 17, shareToken: 'demo-b'),
       listed('Focus', likes: 9, shareToken: 'demo-c'),
     ];
+  final offlinePlaylist = tester.testDescription == 'playlist-offline-status';
   await tester.pumpWidget(RepaintBoundary(
       key: _shotKey,
       child: RhythmoApp(
         healthCheck: () async {
-          if (tester.testDescription == 'home-offline-feedback') {
+          if (offlinePlaylist ||
+              tester.testDescription == 'home-offline-feedback') {
             throw StateError('Offline capture');
           }
         },
@@ -126,7 +128,8 @@ Future<void> _pump(WidgetTester tester, Size logical, double ratio,
         tracksApi: FakeTracksApi(_tracks()),
         trackDownloader: deviceDownloads ? FakeTrackDownloader() : null,
         audioEngine: FakeAudioEngine(),
-        audioCache: FakeAudioCache(),
+        audioCache: FakeAudioCache(
+            files: offlinePlaylist ? {'demo-1': 4 * 1024 * 1024} : null),
         playlistsApi: playlists,
         storeApi: FakeStoreApi(songs: _tracks()),
         uploader: FakeUploader(),
@@ -237,6 +240,17 @@ final List<_Scene> _reviewScenes = [
       await t.tap(find.text('افزودن به موسیقی من'));
       await t.pumpAndSettle();
       expect(find.text('دانلود روی دستگاه'), findsOneWidget);
+    }
+  ),
+  (
+    'playlist-offline-status',
+    false,
+    (t) async {
+      await t.tap(find.text('فهرست‌ها').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('mix').first);
+      await t.pumpAndSettle();
+      expect(find.text('نیاز به اینترنت'), findsWidgets);
     }
   ),
   ('search-actions', false, _searchActions),
