@@ -133,6 +133,25 @@ void main() {
   late FakeAudioEngine engine;
   late PlayerController player;
 
+  test('enqueue stages a silent queue until explicit play', () async {
+    await player.enqueue(_a, next: false);
+    await player.enqueue(_b, next: false);
+    expect(engine.loads, isEmpty);
+    expect(player.status, PlayerStatus.idle);
+    await player.toggle();
+    expect(engine.loads.single.$1, 'a');
+    expect(player.upcoming, [_b]);
+  });
+
+  test('removing a duplicate upcoming occurrence preserves playback', () async {
+    await player.playFrom([_a, _b, _a, _c], 0);
+    expect(player.removeUpcoming(1, _b), isFalse);
+    expect(player.removeUpcoming(1, _a), isTrue);
+    expect(player.upcoming, [_b, _c]);
+    expect(player.track, _a);
+    expect(engine.loads, hasLength(1));
+  });
+
   setUp(() {
     api = FakeTracksApi();
     engine = FakeAudioEngine();

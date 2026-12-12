@@ -1,3 +1,4 @@
+import 'package:rhythmo/features/player/presentation/now_playing_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:rhythmo/core/design/design.dart';
 import 'package:rhythmo/core/persian_digits.dart';
@@ -721,6 +722,8 @@ class _SongList extends StatelessWidget {
                   onSignIn: onSignIn,
                 ),
                 StoreSongMenu(
+                  track: song,
+                  player: player,
                   saving: controller.isSaving(song),
                   onSave: () => onSave(song),
                   onReport: () => onReport(song),
@@ -734,10 +737,12 @@ class _SongList extends StatelessWidget {
   }
 }
 
-enum _SongAction { save, report }
-
 class StoreSongMenu extends StatelessWidget {
+  final Track track;
+  final PlayerController player;
   const StoreSongMenu({
+    required this.track,
+    required this.player,
     super.key,
     required this.saving,
     required this.onSave,
@@ -761,32 +766,8 @@ class StoreSongMenu extends StatelessWidget {
         ),
       );
     }
-    return PopupMenuButton<_SongAction>(
-      tooltip: 'گزینه‌های آهنگ',
-      icon: const Icon(RhythmoIcons.dotsThreeVertical),
-      onSelected: (action) => switch (action) {
-        _SongAction.save => onSave(),
-        _SongAction.report => onReport(),
-      },
-      itemBuilder: (context) => const [
-        PopupMenuItem(
-          value: _SongAction.save,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(RhythmoIcons.plusCircle),
-            title: Text('افزودن به موسیقی من'),
-          ),
-        ),
-        PopupMenuItem(
-          value: _SongAction.report,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(RhythmoIcons.flag),
-            title: Text('گزارش تخلف'),
-          ),
-        ),
-      ],
-    );
+    return SongRowMenu(
+        track: track, player: player, onSave: onSave, onReport: onReport);
   }
 }
 

@@ -143,12 +143,24 @@ class LibrarySyncController extends ChangeNotifier with QuietAfterDispose {
         _ => false,
       };
 
-  Future<void> shareAudio(List<Track> tracks) =>
-      (_downloader as TrackSharer).shareAudio(tracks, (track) {
+  bool canShareTrack(Track track) => canShareAudio && track.isPersonalAudio;
+
+  bool _sharingAudio = false;
+  bool get sharingAudio => _sharingAudio;
+
+  Future<void> shareAudio(List<Track> tracks) async {
+    if (_sharingAudio || tracks.isEmpty || !tracks.every(canShareTrack)) return;
+    _sharingAudio = true;
+    try {
+      await (_downloader as TrackSharer).shareAudio(tracks, (track) {
         final token = _token();
         if (token == null) throw StateError('Sign in to share cloud audio.');
         return _api.downloadLink(token, track.id);
       });
+    } finally {
+      _sharingAudio = false;
+    }
+  }
 
   final Future<void> Function(Duration delay) _wait;
 

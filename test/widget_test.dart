@@ -1164,6 +1164,59 @@ void main() {
     expect(downloader.saved, hasLength(1));
   });
 
+  testWidgets('bulk enqueue does not start audio on an empty queue',
+      (tester) async {
+    final engine = FakeAudioEngine();
+    await _pumpApp(tester,
+        tokenStore: MemoryTokenStore('valid-token'),
+        engine: engine,
+        tracks: FakeTracksApi(const [
+          Track(
+              id: '1', title: 'First', contentType: 'audio/mpeg', sizeBytes: 1),
+          Track(
+              id: '2',
+              title: 'Second',
+              contentType: 'audio/mpeg',
+              sizeBytes: 1),
+        ]));
+    await tester.longPress(find.text('First'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Second'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('اقدامات انتخاب‌شده‌ها'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('افزودن به صف'));
+    await tester.pumpAndSettle();
+    expect(engine.loads, isEmpty);
+    expect(find.text('۲ آهنگ به آخر صف رفت.'), findsOneWidget);
+  });
+
+  testWidgets('playlist menu shares personal audio without starting it',
+      (tester) async {
+    final sharer = _SearchTrackSharer();
+    final engine = FakeAudioEngine();
+    const tracks = [
+      Track(
+          id: 'mine', title: 'My song', contentType: 'audio/mpeg', sizeBytes: 1)
+    ];
+    await _pumpApp(tester,
+        tokenStore: MemoryTokenStore('valid-token'),
+        trackDownloader: sharer,
+        tracks: FakeTracksApi([...tracks]),
+        playlists: FakePlaylistsApi()..tracks = tracks,
+        engine: engine);
+    await tester.tap(find.widgetWithText(Tab, 'فهرست‌ها'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('mix').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('اقدامات آهنگ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اشتراک‌گذاری فایل صوتی'));
+    await tester.pumpAndSettle();
+    expect(sharer.shared.single.id, 'mine');
+    expect(engine.loads, isEmpty);
+  });
+
   testWidgets('search rows offer library sharing and public song actions',
       (tester) async {
     final sharer = _SearchTrackSharer();
@@ -1196,6 +1249,7 @@ void main() {
     await tester.ensureVisible(find.byTooltip('گزینه‌های آهنگ'));
     await tester.tap(find.byTooltip('گزینه‌های آهنگ'));
     await tester.pumpAndSettle();
+    expect(find.text('اشتراک‌گذاری فایل صوتی'), findsNothing);
     expect(find.text('افزودن به موسیقی من'), findsOneWidget);
     expect(find.text('گزارش تخلف'), findsOneWidget);
     expect(tester.takeException(), isNull);
