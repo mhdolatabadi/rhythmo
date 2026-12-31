@@ -4,7 +4,7 @@ import 'package:rhythmo/core/design/design.dart';
 import 'package:rhythmo/core/widgets/rhythmo_mark.dart';
 
 void main() {
-  testWidgets('logo mark displays the launcher artwork at its requested size',
+  testWidgets('logo mark displays the small-size artwork at its requested size',
       (tester) async {
     await tester.pumpWidget(
       const Directionality(
@@ -21,7 +21,8 @@ void main() {
           (w) =>
               w is Image &&
               w.image is AssetImage &&
-              (w.image as AssetImage).assetName == 'assets/icon/rhythmo.png',
+              (w.image as AssetImage).assetName ==
+                  'assets/icon/rhythmo-mark.png',
         ),
       ),
       findsOneWidget,

@@ -222,7 +222,7 @@ void main() {
     await tester.tapAt(const Offset(4, 300));
     await tester.pumpAndSettle();
     expect(find.textContaining('از o***@example.com'), findsOneWidget);
-    expect(find.text('خواننده نامشخص · افزوده‌ی f***@example.com'),
+    expect(find.text('خوانندهٔ نامشخص · افزودهٔ f***@example.com'),
         findsOneWidget);
     expect(find.byTooltip('حذف از فهرست پخش'), findsNothing);
     expect(find.byTooltip('برای جابه‌جایی بکش'), findsNothing);

@@ -4,7 +4,7 @@ import 'package:rhythmo/features/notifications/data/notifications.dart';
 /// Shown when the server refuses to list a playlist, or to rename a listed
 /// one, because of an unacceptable word (#207).
 const inappropriatePlaylistMessage =
-    'نام، توضیح یا آهنگ‌های این فهرست کلمه‌ی نامناسب دارد و نمی‌تواند عمومی '
+    'نام، توضیح یا آهنگ‌های این فهرست کلمهٔ نامناسب دارد و نمی‌تواند عمومی '
     'شود. آن را اصلاح کن و دوباره امتحان کن.';
 
 class Playlist {

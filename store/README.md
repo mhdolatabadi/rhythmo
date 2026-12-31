@@ -8,6 +8,7 @@ Ready-to-upload graphics for Cafe Bazaar (and Google Play), made from the real a
 | `listing/rhythmo-teaser-1920x1080.mp4` | 1920×1080, 24 s, H.264 + AAC | Teaser video |
 | `listing/feature-graphic-1024x500.png` | 1024×500 | Header / feature graphic |
 | `listing/icon-512.png` | 512×512 | High-resolution icon |
+| `../server/internal/httpapi/public/social.png` | 1200×630 | The public site's link preview, from `tools/social.html` |
 
 The screenshots come from the Flutter app rendered with seeded data in a
 widget fixture. Real device controls and browser-specific behavior require

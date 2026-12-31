@@ -41,7 +41,7 @@ func (p *PublicPages) handleProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	missing := func() {
-		p.renderMissing(w, r, "این صفحه پیدا نشد", "این نمایه وجود ندارد یا عمومی نیست.", "نمایه‌ی ریتمو پیدا نشد.")
+		p.renderMissing(w, r, "این صفحه پیدا نشد", "این نمایه وجود ندارد یا عمومی نیست.", "نمایهٔ ریتمو پیدا نشد.")
 	}
 	handle, ok := normalizeHandle(r.PathValue("handle"))
 	if !ok || handle == "" {

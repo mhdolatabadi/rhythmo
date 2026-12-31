@@ -315,11 +315,30 @@ class RhythmoTokens extends ThemeExtension<RhythmoTokens> {
 /// have it. Hues stay between violet and ember, the brand's two lights, and
 /// dark enough for light text on them.
 Color artworkTint(String seed) {
-  // FNV-1a, so a track keeps its colour across launches.
+  final hue = 248 + _seedHash(seed) % 110;
+  return HSLColor.fromAHSL(1, hue % 360.0, 0.42, 0.2).toColor();
+}
+
+/// The heights, as shares of the full height, of the five bars a song
+/// without a cover shows. Tall and short bars alternate, so every seed reads
+/// as sound and none comes out flat.
+List<double> coverRhythm(String seed) {
+  var hash = _seedHash(seed);
+  return [
+    for (var i = 0; i < 5; i++)
+      () {
+        final step = hash % 5;
+        hash ~/= 5;
+        return (i.isOdd ? 0.7 : 0.3) + step * 0.075;
+      }(),
+  ];
+}
+
+/// FNV-1a, so a track keeps its look across launches.
+int _seedHash(String seed) {
   var hash = 0x811c9dc5;
   for (final unit in seed.codeUnits) {
     hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
   }
-  final hue = 248 + hash % 110;
-  return HSLColor.fromAHSL(1, hue % 360.0, 0.42, 0.2).toColor();
+  return hash;
 }

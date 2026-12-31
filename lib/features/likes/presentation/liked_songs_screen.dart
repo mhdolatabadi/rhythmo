@@ -171,7 +171,7 @@ class LikedSongsScreen extends StatelessWidget {
                       track: song,
                       seed: song.id,
                       title: song.title,
-                      subtitle: song.artist ?? 'خواننده‌ی نامشخص',
+                      subtitle: song.artist ?? 'خوانندهٔ نامشخص',
                       active: player.track?.id == song.id,
                       onTap: () => player.playTapped(songs, index - 1),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [

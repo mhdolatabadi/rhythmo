@@ -424,7 +424,7 @@ func (h *CatalogHandlers) handleAlbums(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"albums": response, "hasMore": more})
 }
 
-// handleSave adds «افزودن به کتابخانه‌ی من»: a copy of the entry's best
+// handleSave adds «افزودن به کتابخانهٔ من»: a copy of the entry's best
 // copy becomes the caller's own track, within their quota.
 func (h *CatalogHandlers) handleSave(w http.ResponseWriter, r *http.Request) {
 	userID, ok := authenticate(h.tokens, w, r)

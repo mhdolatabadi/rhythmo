@@ -639,7 +639,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
     } else {
       _message(widget.controller.lastErrorCode == 'inappropriate_content'
           ? inappropriatePlaylistMessage
-          : 'ذخیره‌ی نام و توضیح ناموفق بود.');
+          : 'ذخیرهٔ نام و توضیح ناموفق بود.');
     }
   }
 
@@ -656,7 +656,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
     if (!await widget.controller.setGoal(current.id, result.goal)) {
       if (!mounted) return;
       setState(() => playlist = current);
-      _message('ذخیره‌ی هدف ناموفق بود. دوباره تلاش کن.');
+      _message('ذخیرهٔ هدف ناموفق بود. دوباره تلاش کن.');
     }
   }
 
@@ -673,7 +673,7 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
     if (!await widget.controller.setOccasion(current.id, name)) {
       if (!mounted) return;
       setState(() => playlist = current);
-      _message('ذخیره‌ی مجموعه ناموفق بود. دوباره تلاش کن.');
+      _message('ذخیرهٔ مجموعه ناموفق بود. دوباره تلاش کن.');
     }
   }
 
@@ -1237,12 +1237,18 @@ class _PlaylistCover extends StatelessWidget {
       final blank = SizedBox.square(
         dimension: side,
         child: ColoredBox(
-          color: RhythmoColors.surfaceStrong,
-          child: Icon(
-            trackCount == 0 ? RhythmoIcons.playlist : RhythmoIcons.musicNotes,
-            size: side * 0.36,
-            color: colors.onSurfaceVariant,
-          ),
+          color: track == null
+              ? RhythmoColors.surfaceStrong
+              : artworkTint(track.id),
+          child: track == null
+              ? Icon(
+                  trackCount == 0
+                      ? RhythmoIcons.playlist
+                      : RhythmoIcons.musicNotes,
+                  size: side * 0.36,
+                  color: RhythmoColors.onSurfaceVariant,
+                )
+              : RhythmoCoverRhythm(seed: track.id, size: side * 0.42),
         ),
       );
       return track == null
@@ -1327,7 +1333,7 @@ class _PlaylistTrackRow extends StatelessWidget {
     final colors = theme.colorScheme;
     final artist = track.artist?.trim().isNotEmpty == true
         ? track.artist!
-        : 'خواننده نامشخص';
+        : 'خوانندهٔ نامشخص';
     final offlineStatus = playlistOfflineStatus(context, track);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: RhythmoSpace.xxs),
@@ -1378,7 +1384,7 @@ class _PlaylistTrackRow extends StatelessWidget {
                         Text(
                           [
                             artist,
-                            if (track.addedBy case final who?) 'افزوده‌ی $who',
+                            if (track.addedBy case final who?) 'افزودهٔ $who',
                           ].join(' · '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1585,7 +1591,7 @@ Future<({String name, String description})?> _askDetails(
               maxLines: 4,
               decoration: const InputDecoration(
                 labelText: 'توضیح',
-                hintText: 'این کانال درباره‌ی چیست؟',
+                hintText: 'این کانال دربارهٔ چیست؟',
               ),
             ),
           ],

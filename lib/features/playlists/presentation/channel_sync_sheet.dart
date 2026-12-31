@@ -74,7 +74,7 @@ class _ChannelSyncSheetState extends State<_ChannelSyncSheet> {
       context,
       title: 'قطع همگام‌سازی؟',
       message:
-          'آهنگ‌های تازه‌ی «${channel.title}» دیگر به این کانال نمی‌آیند. آهنگ‌هایی که تا حالا آمده‌اند می‌مانند.',
+          'آهنگ‌های تازهٔ «${channel.title}» دیگر به این کانال نمی‌آیند. آهنگ‌هایی که تا حالا آمده‌اند می‌مانند.',
       confirmLabel: 'قطع',
       destructive: true,
     );

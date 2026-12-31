@@ -273,7 +273,7 @@ func TestDeleteAccountPage(t *testing.T) {
 	// The privacy policy explains in-app deletion and links here, and every
 	// page's footer does too.
 	privacy := get(NewHandler(Config{Public: NewPublicPages(data, fixedPresigner{}, AnonymousLimits{})}), "/privacy").Body.String()
-	for _, want := range []string{"حذف حساب کاربری</strong>", `<a href="/delete-account">صفحه‌ی حذف حساب کاربری</a>`, `<a href="/delete-account">حذف حساب</a>`} {
+	for _, want := range []string{"حذف حساب کاربری</strong>", `<a href="/delete-account">صفحهٔ حذف حساب کاربری</a>`, `<a href="/delete-account">حذف حساب</a>`} {
 		if !strings.Contains(privacy, want) {
 			t.Fatalf("privacy page lacks %q", want)
 		}
@@ -379,7 +379,7 @@ func TestFrontPageExplainsRhythmoWithFAQ(t *testing.T) {
 	for _, want := range []string{
 		"<title>ریتمو | پخش آنلاین موسیقی و فضای ابری برای آهنگ‌هایت</title>",
 		"<h1 id=\"landing-title\">آهنگ‌های خودت، همیشه همراهت</h1>",
-		"کتابخانه‌ی ابری با کیفیت اصلی",
+		"کتابخانهٔ ابری با کیفیت اصلی",
 		`<h3 id="playlists">فهرست‌های پخش محبوب</h3>`,
 		`<h2 id="faq">پرسش‌های رایج</h2>`,
 		`href="/app/">ورود به وب‌اپ</a>`,

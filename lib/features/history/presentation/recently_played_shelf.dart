@@ -115,7 +115,7 @@ class _RecentCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final artist = track.artist?.trim();
     final secondary = [
-      if (artist != null && artist.isNotEmpty) artist else 'خواننده نامشخص',
+      if (artist != null && artist.isNotEmpty) artist else 'خوانندهٔ نامشخص',
       if (track.addedBy case final by?) by,
     ].join(' · ');
     return SizedBox(
@@ -151,15 +151,10 @@ class _RecentCard extends StatelessWidget {
                     child: TrackCover(
                         track: track,
                         radius: 16,
-                        child: Icon(
-                          current
-                              ? RhythmoIcons.waveformFill
-                              : RhythmoIcons.musicNote,
-                          size: 36,
-                          color: current
-                              ? colors.onPrimaryContainer
-                              : colors.onSurfaceVariant,
-                        )),
+                        child: current
+                            ? Icon(RhythmoIcons.waveformFill,
+                                size: 36, color: colors.onPrimaryContainer)
+                            : RhythmoCoverRhythm(seed: track.id, size: 36)),
                   ),
                 ),
                 const SizedBox(height: 8),

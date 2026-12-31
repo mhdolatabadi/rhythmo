@@ -98,7 +98,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final sure = await showRhythmoConfirm(
         context,
         title: 'مسدود کردن @${p.handle}؟',
-        message: 'دیگر نمایه‌ی تو را نمی‌بیند و هیچ‌کدام دیگری را دنبال '
+        message: 'دیگر نمایهٔ تو را نمی‌بیند و هیچ‌کدام دیگری را دنبال '
             'نمی‌کنید. هر وقت بخواهی می‌توانی رفعش کنی.',
         confirmLabel: 'مسدود کن',
       );

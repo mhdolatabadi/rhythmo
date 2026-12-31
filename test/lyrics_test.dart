@@ -411,7 +411,7 @@ void main() {
             const TrackLyrics(status: LyricsStatus.notFound, canChoose: true),
       });
       expect(find.text('متنی پیدا نشد'), findsOneWidget);
-      await tester.tap(find.text('جستجوی متن'));
+      await tester.tap(find.text('جست‌وجوی متن'));
       await _advance(tester);
       expect(tester.takeException(), isNull);
       final tile = tester.getRect(find.ancestor(

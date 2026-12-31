@@ -185,7 +185,7 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final artist = song.artist ?? 'خواننده‌ی نامشخص';
+    final artist = song.artist ?? 'خوانندهٔ نامشخص';
     final card = Semantics(
       button: true,
       label: [

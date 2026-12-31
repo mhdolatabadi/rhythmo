@@ -128,11 +128,11 @@ class IdentifyController extends ChangeNotifier with QuietAfterDispose {
         'identify_busy' ||
         'identify_unavailable' =>
           'شناسایی آهنگ الان در دسترس نیست. کمی بعد امتحان کنید.',
-        _ => 'جستجو انجام نشد. اتصال اینترنت را بررسی کنید.',
+        _ => 'جست‌وجو انجام نشد. اتصال اینترنت را بررسی کنید.',
       };
       _set(attempt, IdentifyPhase.failed);
     } catch (_) {
-      _error = 'جستجو انجام نشد. اتصال اینترنت را بررسی کنید.';
+      _error = 'جست‌وجو انجام نشد. اتصال اینترنت را بررسی کنید.';
       _set(attempt, IdentifyPhase.failed);
     }
   }

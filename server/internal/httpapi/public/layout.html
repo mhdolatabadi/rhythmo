@@ -18,7 +18,7 @@
 <meta property="og:image" content="{{.Image}}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{{if .ImageAlt}}{{.ImageAlt}}{{else}}ریتمو — کتابخانه‌ی موسیقی ابری{{end}}">
+<meta property="og:image:alt" content="{{if .ImageAlt}}{{.ImageAlt}}{{else}}ریتمو — کتابخانهٔ موسیقی ابری{{end}}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{.Title}}">
 <meta name="twitter:description" content="{{.Description}}">
@@ -31,7 +31,7 @@
 @font-face{font-family:Vazirmatn;font-weight:400;font-display:swap;src:url(/fonts/vazirmatn-regular.woff2) format("woff2")}
 @font-face{font-family:Vazirmatn;font-weight:700 900;font-display:swap;src:url(/fonts/vazirmatn-bold.woff2) format("woff2")}
 /* Shared with DESIGN.md: night canvas, ember controls, violet accents. */
-:root{--bg:#070810;--surface:#121522;--strong:#191D2D;--raised:#23283A;--text:#F5F1F7;--muted:#D0C8D4;--primary:#FF626A;--on-primary:#250005;--violet:#8D7CFF;--violet-container:#2A2454;--border:#FFFFFF1F;--outline:#8B8290;--divider:#3C3743;--control:14px;--card:18px;--panel:24px;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-12:48px;--page:960px}
+:root{--bg:#070810;--surface:#121522;--strong:#191D2D;--raised:#23283A;--text:#F5F1F7;--muted:#A9A1AE;--primary:#FF626A;--on-primary:#250005;--violet:#8D7CFF;--violet-container:#2A2454;--border:#FFFFFF1F;--outline:#8B8290;--divider:#3C3743;--control:14px;--card:18px;--panel:24px;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-12:48px;--page:960px}
 *{box-sizing:border-box}
 html{color-scheme:dark;scroll-padding-top:96px}
 body{margin:0;background:radial-gradient(ellipse at 95% 0%,#46202680,transparent 48rem),radial-gradient(ellipse at 0% 35%,#2A245480,transparent 48rem),var(--bg);color:var(--text);font:16px/1.7 Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif;min-height:100vh}
@@ -47,8 +47,13 @@ header.site .wrap{display:flex;align-items:center;gap:var(--space-3);min-height:
 .button.primary{background:var(--primary);color:var(--on-primary);border-color:transparent}
 .button:hover{background:var(--raised)}
 .button.primary:hover{background:#FFDADB}
+/* Playing is white wherever it starts, as in the app; ember is the page's one other action. */
+.button.play{background:var(--text);color:var(--bg);border-color:transparent}
+.button.play:hover{background:#FFFFFF}
 .hero{margin-block:var(--space-6);padding:var(--space-8);border:1px solid var(--border);border-radius:var(--panel);background:linear-gradient(135deg,#46202666,#191D2Ded 65%);box-shadow:0 12px 32px #00000045;overflow-wrap:anywhere}
 .hero h1{margin:0 0 var(--space-2);font-size:clamp(26px,5vw,34px);line-height:1.35;font-weight:800}
+/* dir="auto" keeps mixed scripts in order; the page still lines up on the right. */
+.hero h1,.title{text-align:right}
 .hero p{margin:0;color:var(--muted)}
 .meta{color:var(--muted);font-size:14px}
 .profile{display:flex;gap:var(--space-5);align-items:flex-start}
@@ -94,7 +99,7 @@ footer a{display:inline-flex;align-items:center;min-height:48px;padding:var(--sp
 .prose li{margin-block:var(--space-2)}
 .prose a{color:var(--primary)}
 .search{display:flex;gap:var(--space-2);margin-top:var(--space-5)}
-.search input{flex:1;min-width:0;min-height:48px;padding:0 var(--space-4);border-radius:var(--control);border:1px solid var(--outline);background:var(--surface);color:var(--text);font:inherit}
+.search input{flex:1;text-align:right;min-width:0;min-height:48px;padding:0 var(--space-4);border-radius:var(--control);border:1px solid var(--outline);background:var(--surface);color:var(--text);font:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-3)}
 .pager{display:flex;justify-content:space-between;gap:var(--space-3);margin:var(--space-6) 0 var(--space-12)}
 .player{display:block;width:100%;max-width:none;margin-top:var(--space-5)}
@@ -116,7 +121,8 @@ a.title:hover,.sub a:hover{text-decoration:underline}
 .icon-button{flex:none;display:inline-grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);cursor:pointer}
 .icon-button:hover{background:var(--raised)}
 .icon-button .icon{width:20px;height:20px}
-.icon-button.play{background:var(--primary);color:var(--on-primary)}
+.icon-button.play{background:var(--text);color:var(--bg)}
+.icon-button.play:hover{background:#FFFFFF}
 .js-player .track{flex-wrap:nowrap}
 .js-player .track .grow{flex-basis:0}
 .track.playing .title{color:var(--primary)}
@@ -135,18 +141,20 @@ button.button{font-family:inherit}
 </head>
 <body>
 <header class="site"><div class="wrap">
-<a class="brand" href="/" aria-label="ریتمو، صفحه‌ی اول">{{template "icon"}}<span>ریتمو</span></a>
+<a class="brand" href="/" aria-label="ریتمو، صفحهٔ اول">{{template "icon"}}<span>ریتمو</span></a>
 <span class="spacer"></span>
 <a class="button" href="/store">گنجینه</a>
-<a class="button primary" href="/app/">ورود / ثبت‌نام</a>
+<a class="button" href="/app/">ورود / ثبت‌نام</a>
 </div></header>
 <main class="wrap">{{with .Crumbs}}<nav class="crumbs" aria-label="مسیر صفحه"><ol>{{range $i, $c := .}}<li>{{if $c.Link}}<a href="{{$c.Link}}"><bdi>{{$c.Name}}</bdi></a>{{else}}<span aria-current="page"><bdi>{{$c.Name}}</bdi></span>{{end}}</li>{{end}}</ol></nav>{{end}}{{template "content" .}}</main>
-<footer class="wrap"><span class="footer-mark">{{template "icon"}}</span>ریتمو — پخش‌کننده‌ی موسیقی ابری · <a href="/store">گنجینه</a> · <a href="/privacy">حریم خصوصی</a> · <a href="/delete-account">حذف حساب</a></footer>
+<footer class="wrap"><span class="footer-mark">{{template "icon"}}</span>ریتمو — پخش‌کنندهٔ موسیقی ابری · <a href="/store">گنجینه</a> · <a href="/privacy">حریم خصوصی</a> · <a href="/delete-account">حذف حساب</a></footer>
 </body>
 </html>{{end}}
 
 {{define "notes"}}<svg class="icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M212.92,17.69a8,8,0,0,0-6.86-1.45l-128,32A8,8,0,0,0,72,56V166.08A36,36,0,1,0,88,196V110.25l112-28v51.83A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.69ZM52,216a20,20,0,1,1,20-20A20,20,0,0,1,52,216ZM88,93.75V62.25l112-28v31.5ZM180,184a20,20,0,1,1,20-20A20,20,0,0,1,180,184Z"/></svg>{{end}}
-{{define "pager"}}{{if or .Prev .Next}}<nav class="pager" aria-label="صفحه‌ها">{{with .Prev}}<a class="button" href="{{.}}" rel="prev">صفحه‌ی قبل</a>{{else}}<span></span>{{end}}{{with .Next}}<a class="button" href="{{.}}" rel="next">صفحه‌ی بعد</a>{{end}}</nav>{{end}}{{end}}
+{{define "pager"}}{{if or .Prev .Next}}<nav class="pager" aria-label="صفحه‌ها">{{with .Prev}}<a class="button" href="{{.}}" rel="prev">صفحهٔ قبل</a>{{else}}<span></span>{{end}}{{with .Next}}<a class="button" href="{{.}}" rel="next">صفحهٔ بعد</a>{{end}}</nav>{{end}}{{end}}
+{{/* A song without a cover: five bars, as RhythmoCoverRhythm draws in the app. */}}
+{{define "rhythm"}}<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1" y="8" width="3" height="8" rx="1.5"/><rect x="5.75" y="4" width="3" height="16" rx="1.5"/><rect x="10.5" y="9" width="3" height="6" rx="1.5"/><rect x="15.25" y="2" width="3" height="20" rx="1.5"/><rect x="20" y="7" width="3" height="10" rx="1.5"/></svg>{{end}}
 {{define "note"}}<svg class="icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M210.3,56.34l-80-24A8,8,0,0,0,120,40V148.26A48,48,0,1,0,136,184V98.75l69.7,20.91A8,8,0,0,0,216,112V64A8,8,0,0,0,210.3,56.34ZM88,216a32,32,0,1,1,32-32A32,32,0,0,1,88,216ZM200,101.25l-64-19.2V50.75L200,70Z"/></svg>{{end}}
 {{define "play"}}<svg class="icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>{{end}}
 {{define "heart"}}<svg class="icon small" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z"/></svg>{{end}}

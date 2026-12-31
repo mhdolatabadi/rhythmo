@@ -12,7 +12,7 @@ import 'upload_controller_test.dart' show FakeTracksApi;
 
 const _track = Track(
     id: 'a',
-    title: 'آهنگی با عنوانی بسیار بلند که در صفحه‌ی باریک جا نمی‌شود',
+    title: 'آهنگی با عنوانی بسیار بلند که در صفحهٔ باریک جا نمی‌شود',
     artist: 'خواننده',
     contentType: 'audio/mpeg',
     sizeBytes: 1);

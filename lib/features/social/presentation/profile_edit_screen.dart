@@ -108,7 +108,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     final handle = _handle.text.trim().replaceFirst('@', '').toLowerCase();
     String? error;
     if (handle.isEmpty) {
-      if (_public) error = 'برای نمایه‌ی عمومی یک شناسه لازم است.';
+      if (_public) error = 'برای نمایهٔ عمومی یک شناسه لازم است.';
     } else if (!handlePattern.hasMatch(handle)) {
       error = '۳ تا ۲۰ حرف انگلیسی کوچک، رقم یا _؛ با حرف شروع شود.';
     }
@@ -141,7 +141,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         case 'invalid_handle':
           setState(() => _handleError = 'این شناسه قابل استفاده نیست.');
         case 'invalid_bio':
-          _message('معرفی نباید ایمیل یا نویسه‌ی نامعتبر داشته باشد.');
+          _message('معرفی نباید ایمیل یا نویسهٔ نامعتبر داشته باشد.');
         case 'invalid_display_name':
           _message('نام عمومی نمی‌تواند ایمیل یا بیش از ۴۰ نویسه باشد.');
         default:
@@ -211,7 +211,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     final profile = _profile;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('نمایه‌ی عمومی'),
+        title: const Text('نمایهٔ عمومی'),
         actions: [
           TextButton(
             onPressed: profile == null || _saving ? null : _save,
@@ -254,7 +254,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               text: 'نمایه‌ات تأیید نشد. آن را اصلاح کن و دوباره عمومی کن.'),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('نمایه‌ی عمومی'),
+          title: const Text('نمایهٔ عمومی'),
           subtitle: const Text(
               'دیگران نام، معرفی و فهرست‌های پخش عمومی‌ات را می‌بینند. ایمیلت هیچ‌جا نمایش داده نمی‌شود.'),
           value: _public,

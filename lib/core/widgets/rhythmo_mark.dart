@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:rhythmo/core/design/design.dart';
 
-/// The same pulse-play artwork used by the Android launcher.
+/// The launcher's bar-play mark, larger in its tile so it stays readable at
+/// header sizes.
 class RhythmoMark extends StatelessWidget {
   const RhythmoMark({super.key, this.size = 44});
 
@@ -28,8 +29,8 @@ class RhythmoMark extends StatelessWidget {
           ],
         ),
         clipBehavior: Clip.antiAlias,
-        child:
-            Image.asset('assets/icon/rhythmo.png', excludeFromSemantics: true),
+        child: Image.asset('assets/icon/rhythmo-mark.png',
+            excludeFromSemantics: true),
       ),
     );
   }

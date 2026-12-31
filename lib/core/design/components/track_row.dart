@@ -1,6 +1,7 @@
 import 'package:rhythmo/features/library/data/track_artwork.dart';
 import 'package:rhythmo/features/library/data/track.dart';
 import 'package:flutter/material.dart';
+import 'package:rhythmo/core/design/components/cover_rhythm.dart';
 import 'package:rhythmo/core/design/tokens.dart';
 import 'package:rhythmo/core/widgets/rhythmo_icons.dart';
 
@@ -11,14 +12,21 @@ class RhythmoArtworkTile extends StatelessWidget {
     super.key,
     required this.seed,
     this.size = 40,
-    this.icon = RhythmoIcons.musicNote,
+    this.icon,
     this.active = false,
     this.track,
+    this.menuCorner = false,
   });
 
   final String seed;
   final double size;
-  final IconData icon;
+
+  /// A menu button covers the top end corner: a song's bars move clear of it.
+  final bool menuCorner;
+
+  /// Names a tile that is not a song, such as a playlist; a song shows its
+  /// own [RhythmoCoverRhythm].
+  final IconData? icon;
 
   /// The track playing now: drawn in the primary container colour.
   final bool active;
@@ -27,6 +35,19 @@ class RhythmoArtworkTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final mark = active
+        ? Icon(RhythmoIcons.waveformFill,
+            size: size * 0.45, color: colors.onPrimaryContainer)
+        : icon == null
+            ? Padding(
+                padding: menuCorner
+                    ? EdgeInsetsDirectional.only(
+                        top: size * 0.32, end: size * 0.32)
+                    : EdgeInsets.zero,
+                child: RhythmoCoverRhythm(
+                    seed: seed, size: size * (menuCorner ? 0.36 : 0.42)))
+            : Icon(icon,
+                size: size * 0.45, color: RhythmoColors.onSurfaceVariant);
     return Container(
       width: size,
       height: size,
@@ -35,23 +56,8 @@ class RhythmoArtworkTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.27),
       ),
       child: track == null
-          ? Icon(
-              active ? RhythmoIcons.waveformFill : icon,
-              size: size * 0.45,
-              color:
-                  active ? colors.onPrimaryContainer : colors.onSurfaceVariant,
-            )
-          : TrackCover(
-              track: track!,
-              radius: size * 0.27,
-              child: Icon(
-                active ? RhythmoIcons.waveformFill : icon,
-                size: size * 0.45,
-                color: active
-                    ? colors.onPrimaryContainer
-                    : colors.onSurfaceVariant,
-              ),
-            ),
+          ? mark
+          : TrackCover(track: track!, radius: size * 0.27, child: mark),
     );
   }
 }
@@ -68,7 +74,7 @@ class RhythmoTrackRow extends StatelessWidget {
     this.detail,
     this.track,
     this.active = false,
-    this.leadingIcon = RhythmoIcons.musicNote,
+    this.leadingIcon,
     this.onTap,
     this.trailing,
     this.contentPadding = const EdgeInsetsDirectional.fromSTEB(
@@ -84,7 +90,7 @@ class RhythmoTrackRow extends StatelessWidget {
   final String? detail;
   final bool active;
   final Track? track;
-  final IconData leadingIcon;
+  final IconData? leadingIcon;
   final VoidCallback? onTap;
   final Widget? trailing;
 

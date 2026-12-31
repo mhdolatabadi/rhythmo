@@ -89,12 +89,12 @@ void main() {
     await tester.pump();
     // The list shows before the shelves; a tap here must not land on
     // another song once they arrive.
-    final before = tester.getTopLeft(find.text('همه‌ی آهنگ‌ها'));
+    final before = tester.getTopLeft(find.text('همهٔ آهنگ‌ها'));
     expect(find.text(StoreRanking.popular.label), findsOneWidget);
     api.rankedGate!.complete();
     await tester.pumpAndSettle();
     expect(find.text('$long 0'), findsWidgets);
-    expect(tester.getTopLeft(find.text('همه‌ی آهنگ‌ها')), before);
+    expect(tester.getTopLeft(find.text('همهٔ آهنگ‌ها')), before);
   });
 
   testWidgets(
@@ -148,7 +148,7 @@ void main() {
     for (final ranking in StoreRanking.values) {
       expect(find.text(ranking.label), findsOneWidget);
     }
-    expect(find.text('همه‌ی آهنگ‌ها'), findsOneWidget);
+    expect(find.text('همهٔ آهنگ‌ها'), findsOneWidget);
     // Trending comes first; the first card is the trending order's first.
     final trending = find.byType(StoreCarousel).first;
     final firstCard =
