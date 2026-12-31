@@ -50,7 +50,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     try {
       await widget.onDelete(_password.text);
       messenger.showSnackBar(const SnackBar(
-        content: Text('حساب کاربری‌ات و همه‌ی اطلاعاتش حذف شد.'),
+        content: Text('حساب کاربری‌ات و همهٔ اطلاعاتش حذف شد.'),
       ));
     } catch (error) {
       if (mounted) setState(() => _error = _messageFor(error));
@@ -128,7 +128,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                 const SizedBox(height: 16),
                 const _Removed(
                   icon: RhythmoIcons.cloud,
-                  text: 'همه‌ی موسیقی‌هایی که در فضای ابری بارگذاری کرده‌ای',
+                  text: 'همهٔ موسیقی‌هایی که در فضای ابری بارگذاری کرده‌ای',
                 ),
                 const _Removed(
                   icon: RhythmoIcons.playlist,

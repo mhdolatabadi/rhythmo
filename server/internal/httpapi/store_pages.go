@@ -313,16 +313,16 @@ func (p *PublicPages) handleStore(w http.ResponseWriter, r *http.Request) {
 	search := storeQueryText(r.URL.Query().Get("q"))
 	data := storeListData{
 		Heading: "گنجینه ریتمو",
-		Intro:   "همه‌ی آهنگ‌های فهرست‌های پخش عمومی ریتمو، هر آهنگ یک بار و با بهترین کیفیت موجود؛ بدون ثبت‌نام بشنو.",
+		Intro:   "همهٔ آهنگ‌های فهرست‌های پخش عمومی ریتمو، هر آهنگ یک بار و با بهترین کیفیت موجود؛ بدون ثبت‌نام بشنو.",
 		Query:   search,
 		Empty:   "هنوز آهنگی در گنجینه نیست.",
 	}
 	data.Title = "گنجینه ریتمو | پخش آنلاین آهنگ با کیفیت اصلی"
-	data.Description = "آهنگ‌های فهرست‌های پخش عمومی ریتمو را جستجو کن، بر اساس خواننده و آلبوم مرور کن و آنلاین و بدون ثبت‌نام بشنو."
+	data.Description = "آهنگ‌های فهرست‌های پخش عمومی ریتمو را جست‌وجو کن، بر اساس خواننده و آلبوم مرور کن و آنلاین و بدون ثبت‌نام بشنو."
 	keep := url.Values{}
 	if search != "" {
 		keep.Set("q", search)
-		data.Heading = "جستجوی «" + search + "»"
+		data.Heading = "جست‌وجوی «" + search + "»"
 		data.Title = "«" + search + "» در گنجینه ریتمو"
 		data.Empty = "آهنگی با این نام پیدا نشد. املای دیگری را امتحان کن."
 		// Search results are not pages of their own.

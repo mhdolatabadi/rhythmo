@@ -93,7 +93,7 @@ GitHub Actions. The Android application ID is `ir.mhdolatabadi.nafir`, and the
 artifact is retained for 14 days. The APK talks to `https://rhythmo.ir`;
 set the repository variable `NAFIR_API_BASE_URL` to point it elsewhere.
 
-The rhythmo icon combines a waveform and a play mark on a dark background.
+The rhythmo icon is four sound bars that form a play button on a dark background.
 The single vector geometry in `tool/generate_icons.py` generates the web SVG,
 192/512 px PWA PNGs, all five Android launcher sizes, the monochrome notification
 icon and the 288 px loading/artwork image. The mark fits the maskable safe circle.

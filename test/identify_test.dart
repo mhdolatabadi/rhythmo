@@ -299,7 +299,7 @@ void main() {
       await open(tester);
       expect(tester.takeException(), isNull);
       expect(find.text('آهنگی که پخش می‌شود را بشناسید'), findsOneWidget);
-      expect(find.textContaining('صدای ضبط‌شده بعد از جستجو پاک می‌شود'),
+      expect(find.textContaining('صدای ضبط‌شده بعد از جست‌وجو پاک می‌شود'),
           findsOneWidget);
       expect(recorder.permissionRequests, 0,
           reason: 'the microphone is asked for only after the explanation');
@@ -318,7 +318,7 @@ void main() {
       recorder.finish();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('در حال جستجو…'), findsOneWidget);
+      expect(find.text('در حال جست‌وجو…'), findsOneWidget);
       gate.complete();
       await tester.pumpAndSettle();
       expect(find.text('پیدا نشد'), findsOneWidget);

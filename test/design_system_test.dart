@@ -96,6 +96,28 @@ void main() {
       }
     });
 
+    test('a song without a cover keeps its own rhythm', () {
+      expect(coverRhythm('seed-1'), coverRhythm('seed-1'));
+      final looks = {for (var i = 0; i < 40; i++) '${coverRhythm('seed-$i')}'};
+      expect(looks.length, greaterThan(30));
+      for (var i = 0; i < 40; i++) {
+        final bars = coverRhythm('seed-$i');
+        expect(bars, hasLength(5));
+        expect(bars, everyElement(inInclusiveRange(0.3, 1.0)));
+      }
+    });
+
+    test('the web splash and Android start on the night canvas', () {
+      final web = File('web/index.html').readAsStringSync();
+      final android =
+          File('android/app/src/main/res/values/colors.xml').readAsStringSync();
+      expect(web, contains('name="theme-color" content="#070810"'));
+      expect(web, contains('background: #070810;'));
+      expect(web, contains('border-top-color: #ff626a'));
+      expect(android,
+          contains('<color name="rhythmo_background">#070810</color>'));
+    });
+
     test('the theme carries the tokens and the Vazirmatn scale', () {
       final theme = RhythmoTheme.dark();
       expect(theme.extension<RhythmoTokens>(), isNotNull);

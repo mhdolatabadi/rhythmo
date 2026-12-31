@@ -195,7 +195,7 @@ void main() {
       ]);
       expect(tester.takeException(), isNull);
       expect(find.text('هنرمند 1'), findsOneWidget);
-      expect(find.text('خواننده نامشخص'), findsOneWidget);
+      expect(find.text('خوانندهٔ نامشخص'), findsOneWidget);
       expect(find.textContaining('مگابایت'), findsNothing);
 
       // No lines between rows: artwork and spacing tell them apart.

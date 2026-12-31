@@ -259,7 +259,7 @@ class _StoreScreenState extends State<StoreScreen>
                           builder: (context, _) => _search.text.isEmpty
                               ? const SizedBox.shrink()
                               : IconButton(
-                                  tooltip: 'پاک کردن جستجو',
+                                  tooltip: 'پاک کردن جست‌وجو',
                                   onPressed: () {
                                     _search.clear();
                                     controller.search('');
@@ -345,7 +345,7 @@ class _StoreScreenState extends State<StoreScreen>
                             child: Semantics(
                               header: true,
                               child: Text(
-                                'همه‌ی آهنگ‌ها',
+                                'همهٔ آهنگ‌ها',
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleSmall
@@ -709,7 +709,7 @@ class _SongList extends StatelessWidget {
             track: song,
             seed: song.id,
             title: song.title,
-            subtitle: song.artist ?? 'خواننده‌ی نامشخص',
+            subtitle: song.artist ?? 'خوانندهٔ نامشخص',
             active: player.track?.id == song.id && player.track!.fromStore,
             onTap: () => player.playTapped(songs, songs.indexOf(song)),
             trailing: Row(

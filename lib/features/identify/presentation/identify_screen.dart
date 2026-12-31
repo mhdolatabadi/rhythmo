@@ -145,7 +145,7 @@ class _IdentifyScreenState extends State<IdentifyScreen> {
       case IdentifyPhase.searching:
         return const _Message(
           icon: RhythmoIcons.waveform,
-          title: 'در حال جستجو…',
+          title: 'در حال جست‌وجو…',
           detail: 'صدای ضبط‌شده با آهنگ‌های در دسترس شما مقایسه می‌شود.',
           busy: true,
         );
@@ -170,7 +170,7 @@ class _IdentifyScreenState extends State<IdentifyScreen> {
               ? 'فقط آهنگ‌هایی شناخته می‌شوند که در «موسیقی من»، '
                   'فهرست‌های پخش مشترک شما یا فهرست‌های پخش عمومی ریتمو هستند.'
               : 'فقط آهنگ‌های گنجینه ریتمو شناخته می‌شوند. با ورود به حساب، '
-                  '«موسیقی من» و فهرست‌های پخش شما هم جستجو می‌شوند.',
+                  '«موسیقی من» و فهرست‌های پخش شما هم جست‌وجو می‌شوند.',
           action: retry,
         );
       case IdentifyPhase.failed:
@@ -243,7 +243,7 @@ class _Intro extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                'صدای ضبط‌شده بعد از جستجو پاک می‌شود.',
+                'صدای ضبط‌شده بعد از جست‌وجو پاک می‌شود.',
                 style: theme.textTheme.labelMedium
                     ?.copyWith(color: colors.onSurfaceVariant),
               ),

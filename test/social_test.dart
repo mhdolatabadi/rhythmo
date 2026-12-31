@@ -268,7 +268,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
-    expect(find.text('برای نمایه‌ی عمومی یک شناسه لازم است.'), findsOneWidget);
+    expect(find.text('برای نمایهٔ عمومی یک شناسه لازم است.'), findsOneWidget);
     expect(api.lastUpdate, isNull);
 
     await tester.enterText(find.widgetWithText(TextField, 'شناسه'), 'ab');

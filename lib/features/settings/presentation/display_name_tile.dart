@@ -37,7 +37,7 @@ class _DisplayNameTileState extends State<DisplayNameTile> {
       await widget.onSave(name);
       if (mounted) setState(() => _name = name);
     } catch (_) {
-      _message('ذخیره‌ی نام ناموفق بود. دوباره امتحان کن.');
+      _message('ذخیرهٔ نام ناموفق بود. دوباره امتحان کن.');
     }
   }
 

@@ -296,7 +296,7 @@ class _LyricsViewState extends State<LyricsView> {
             padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
             child: Text(
               'تبدیل صدا به متن روی سرور فعال یا آماده نیست. '
-              'این مشکل با جستجوی متن در LRCLIB حل نمی‌شود؛ '
+              'این مشکل با جست‌وجوی متن در LRCLIB حل نمی‌شود؛ '
               'وضعیت سرویس باید بررسی شود.',
             ),
           ),
@@ -377,7 +377,7 @@ class _LyricsViewState extends State<LyricsView> {
           icon: RhythmoIcons.quotes,
           title: 'متنی پیدا نشد',
           detail: result.canChoose
-              ? 'می‌توانید متن را با جستجو پیدا کنید.'
+              ? 'می‌توانید متن را با جست‌وجو پیدا کنید.'
               : 'متن این آهنگ در LRCLIB نیست.',
           action: result.canChoose
               ? FilledButton.tonalIcon(
@@ -386,7 +386,7 @@ class _LyricsViewState extends State<LyricsView> {
                   ),
                   onPressed: _choose,
                   icon: const Icon(RhythmoIcons.magnifyingGlass),
-                  label: const Text('جستجوی متن'),
+                  label: const Text('جست‌وجوی متن'),
                 )
               : null,
         );
@@ -763,10 +763,10 @@ class _LyricsChooserState extends State<LyricsChooser> {
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _search(),
             decoration: InputDecoration(
-              hintText: 'جستجوی عنوان یا هنرمند',
+              hintText: 'جست‌وجوی عنوان یا هنرمند',
               prefixIcon: const Icon(RhythmoIcons.magnifyingGlass),
               suffixIcon: IconButton(
-                tooltip: 'جستجو',
+                tooltip: 'جست‌وجو',
                 onPressed: _search,
                 icon: const Icon(RhythmoIcons.check),
               ),
@@ -779,7 +779,7 @@ class _LyricsChooserState extends State<LyricsChooser> {
           child: _failed
               ? LyricsMessage(
                   icon: RhythmoIcons.warningCircle,
-                  title: 'جستجو انجام نشد',
+                  title: 'جست‌وجو انجام نشد',
                   action: FilledButton.tonal(
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(48, 48),
@@ -794,7 +794,7 @@ class _LyricsChooserState extends State<LyricsChooser> {
                       ? const LyricsMessage(
                           icon: RhythmoIcons.quotes,
                           title: 'متنی پیدا نشد',
-                          detail: 'عنوان یا نام هنرمند را جستجو کنید.',
+                          detail: 'عنوان یا نام هنرمند را جست‌وجو کنید.',
                         )
                       : ListView.builder(
                           padding: EdgeInsets.only(

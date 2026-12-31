@@ -2,37 +2,37 @@
 @font-face{font-family:V;src:url(../../assets/fonts/Vazirmatn-Bold.ttf);font-weight:800}
 @font-face{font-family:V;src:url(../../assets/fonts/Vazirmatn-Regular.ttf);font-weight:400}
 html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#070810}
-body{font-family:V,sans-serif;color:#f3f4f8}
-#bg{position:absolute;inset:0;background:radial-gradient(800px 600px at var(--x1) 20%,#ff626a44,transparent 60%),radial-gradient(900px 700px at var(--x2) 90%,#6a5cff38,transparent 60%),#070810}
+body{font-family:V,sans-serif;color:#f5f1f7}
+#bg{position:absolute;inset:0;background:radial-gradient(800px 600px at var(--x1) 20%,#ff626a44,transparent 60%),radial-gradient(900px 700px at var(--x2) 90%,#8d7cff38,transparent 60%),#070810}
 .scene{position:absolute;inset:0;opacity:0}
 .logo{width:220px;height:220px;border-radius:50px;box-shadow:0 40px 100px #000b}
 .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center}
 .center h1{margin:0;font-size:150px;font-weight:800;line-height:1.1}
-.center p{margin:0;font-size:52px;color:#c9ccd8}
+.center p{margin:0;font-size:52px;color:#a9a1ae}
 .phone{position:absolute;top:90px;left:260px;width:430px;height:955px;border-radius:64px;padding:13px;background:linear-gradient(145deg,#2a2d3a,#0b0c12);box-shadow:0 50px 120px #000c,0 0 0 2px #ffffff22}
 .phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:52px;display:block}
 .text{position:absolute;right:160px;top:0;bottom:0;width:1000px;display:flex;flex-direction:column;justify-content:center;gap:26px}
-.text .k{font-size:34px;color:#ff8a90;font-weight:800}
+.text .k{font-size:34px;color:#ff626a;font-weight:800}
 .text h2{margin:0;font-size:88px;white-space:nowrap;line-height:1.2;font-weight:800}
-.text p{margin:0;font-size:46px;line-height:1.6;color:#c9ccd8}
+.text p{margin:0;font-size:46px;line-height:1.6;color:#a9a1ae}
 .url{font-size:44px;color:#ff626a;direction:ltr}
-.pill{display:inline-block;padding:18px 44px;border-radius:999px;background:#ff626a;color:#1a0306;font-size:46px;font-weight:800}
+.pill{display:inline-block;padding:18px 44px;border-radius:999px;background:#ff626a;color:#250005;font-size:46px;font-weight:800}
 </style></head><body>
 <div id="bg"></div>
 <div class="scene" id="s0"><div class="center">
 <img class="logo" id="logo0" src="../../web/icons/icon-512.png" alt="">
-<h1 id="t0">ریتمو</h1><p id="p0">کتابخانه‌ی موسیقی ابری تو</p></div></div>
+<h1 id="t0">ریتمو</h1><p id="p0">کتابخانهٔ موسیقی ابری تو</p></div></div>
 <div id="feat"></div>
 <div class="scene" id="s9"><div class="center">
 <img class="logo" src="../../web/icons/icon-512.png" alt="">
 <h1 style="font-size:120px">ریتمو</h1><span class="pill">رایگان در کافه‌بازار</span><span class="url">rhythmo.ir</span></div></div>
 <script>
 const feats = [
-  ['01-library', 'موسیقی من', 'همه‌ی موسیقی‌هایت یک‌جا', 'آپلود کن و با کیفیت اصلی، بدون فشرده‌سازی دوباره گوش بده.'],
+  ['01-library', 'موسیقی من', 'همهٔ موسیقی‌هایت یک‌جا', 'آپلود کن و با کیفیت اصلی، بدون فشرده‌سازی دوباره گوش بده.'],
   ['02-now-playing', 'پخش‌کننده', 'پخش‌کننده‌ای خوش‌دست', 'پخش تصادفی، تکرار، صف پخش و سرعت پخش.'],
   ['03-playlists', 'فهرست پخش', 'فهرست پخش بساز', 'به اشتراک بگذار یا با دوستانت با هم بسازید.'],
   ['05-search', 'جست‌وجو', 'هر آهنگی را فوری پیدا کن', 'در نام آهنگ، خواننده و آلبوم.'],
-  ['07-ganjineh', 'گنجینه', 'گنجینه‌ی ریتمو', 'آهنگ‌های عمومی را بشنو و به «موسیقی من» ببر.'],
+  ['07-ganjineh', 'گنجینه', 'گنجینهٔ ریتمو', 'آهنگ‌های عمومی را بشنو و به «موسیقی من» ببر.'],
 ];
 const host = document.getElementById('feat');
 feats.forEach(([img, k, h, p], i) => {

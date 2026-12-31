@@ -58,7 +58,7 @@ class _LinkImportDialogState extends State<_LinkImportDialog> {
   Future<void> _scan() async {
     final url = _field.text.trim();
     if (url.isEmpty) {
-      setState(() => _error = 'لینک صفحه‌ی آهنگ یا فایل را بچسبان.');
+      setState(() => _error = 'لینک صفحهٔ آهنگ یا فایل را بچسبان.');
       return;
     }
     setState(() => _error = null);
@@ -145,7 +145,7 @@ class _LinkImportDialogState extends State<_LinkImportDialog> {
               children: [
                 Text(hasCandidates
                     ? 'فایل‌های صوتی پیدا شده را انتخاب کن.'
-                    : 'لینک صفحه‌ی آهنگ، فایل صوتی، ویدیوی یوتیوب یا اینستاگرام را بچسبان. از لینک اسپاتیفای، آهنگ‌هایی که در «موسیقی من» داری در یک فهرست پخش جمع می‌شوند.'),
+                    : 'لینک صفحهٔ آهنگ، فایل صوتی، ویدیوی یوتیوب یا اینستاگرام را بچسبان. از لینک اسپاتیفای، آهنگ‌هایی که در «موسیقی من» داری در یک فهرست پخش جمع می‌شوند.'),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _field,

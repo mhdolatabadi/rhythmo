@@ -170,7 +170,7 @@ class _FriendsFeedScreenState extends State<FriendsFeedScreen> {
             style: muted,
           ),
           trailing: IconButton(
-            tooltip: 'نمایه‌ی ${item.actorName}',
+            tooltip: 'نمایهٔ ${item.actorName}',
             icon: const Icon(RhythmoIcons.userCircle),
             onPressed: () =>
                 widget.social.openProfile(context, item.actorHandle),

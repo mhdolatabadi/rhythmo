@@ -57,10 +57,10 @@ const playbackErrorShort = 'پخش ناموفق بود. دوباره تلاش ک
 
 /// The player screen's note when a song fails to play.
 const playbackErrorMessage = 'پخش این آهنگ ناموفق بود. اتصال اینترنت را '
-    'بررسی کن و دکمه‌ی وسط را برای تلاش دوباره بزن.';
+    'بررسی کن و دکمهٔ وسط را برای تلاش دوباره بزن.';
 
 /// Shown in place of the artist when a song's tags have none.
-const unknownArtist = 'خواننده نامشخص';
+const unknownArtist = 'خوانندهٔ نامشخص';
 
 /// The artist, else the album, else [unknownArtist]. Where the song is
 /// stored is shown by the row's badge, never in the artist's place.
@@ -378,6 +378,18 @@ class _CoverBackdrop extends StatelessWidget {
                 colors: [Color.lerp(tint, night, 0.45)!, night],
               ),
             ),
+            // In the upper half, clear of the title and the controls.
+            child: FractionallySizedBox(
+              alignment: Alignment.topCenter,
+              heightFactor: 0.55,
+              child: LayoutBuilder(
+                builder: (context, box) => RhythmoCoverRhythm(
+                  seed: track.id,
+                  size: box.biggest.shortestSide * 0.44,
+                  color: Color.lerp(tint, RhythmoColors.onSurface, 0.35)!,
+                ),
+              ),
+            ),
           ),
         ),
         DecoratedBox(
@@ -487,7 +499,7 @@ class NowPlayingArtwork extends StatelessWidget {
         ? RhythmoIcons.warningCircle
         : track.isLocal
             ? RhythmoIcons.deviceMobile
-            : RhythmoIcons.musicNote;
+            : null;
     return Container(
       width: size,
       height: size,
@@ -516,11 +528,13 @@ class NowPlayingArtwork extends StatelessWidget {
       child: TrackCover(
           track: track,
           radius: radius,
-          child: Icon(
-            icon,
-            size: size * 0.28,
-            color: colors.onSurface.withValues(alpha: 0.72),
-          )),
+          child: icon == null
+              ? RhythmoCoverRhythm(seed: track.id, size: size * 0.36)
+              : Icon(
+                  icon,
+                  size: size * 0.28,
+                  color: colors.onSurface.withValues(alpha: 0.72),
+                )),
     );
   }
 }

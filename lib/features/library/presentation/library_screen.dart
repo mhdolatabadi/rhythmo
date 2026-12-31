@@ -2233,7 +2233,7 @@ class _TrackListState extends State<_TrackList> {
             switch (track.publishState) {
               PublishState.published => 'لغو انتشار در گنجینه',
               PublishState.pending => 'لغو درخواست انتشار',
-              PublishState.rejected => 'درخواست دوباره‌ی انتشار',
+              PublishState.rejected => 'درخواست دوبارهٔ انتشار',
               PublishState.private => 'انتشار در گنجینه',
             },
           ),
@@ -2859,7 +2859,7 @@ class _TrackRow extends StatelessWidget {
                     Flexible(
                       child: Text(
                         artist == null || artist.isEmpty
-                            ? 'خواننده نامشخص'
+                            ? 'خوانندهٔ نامشخص'
                             : artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -3161,19 +3161,18 @@ class _TrackArtwork extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: current
-                  ? colors.primaryContainer
-                  : colors.surfaceContainerHighest,
+              color: current ? colors.primaryContainer : artworkTint(track.id),
               borderRadius: BorderRadius.circular(RhythmoRadii.sm),
             ),
             child: TrackCover(
                 track: track,
                 radius: RhythmoRadii.sm,
-                child: Icon(
-                  RhythmoIcons.musicNote,
+                child: RhythmoCoverRhythm(
+                  seed: track.id,
+                  size: 20,
                   color: current
                       ? colors.onPrimaryContainer
-                      : colors.onSurfaceVariant,
+                      : RhythmoColors.onSurfaceVariant,
                 )),
           ),
           if (quiet)

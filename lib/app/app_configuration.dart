@@ -125,7 +125,7 @@ abstract final class AppConfiguration {
   static bool _collabTokenTaken = false;
 
   /// The store song the app was opened with (`/app/?store=…` from a store
-  /// page's «افزودن به کتابخانه‌ی من», or `/store/t/…` on Android). Taken
+  /// page's «افزودن به کتابخانهٔ من», or `/store/t/…` on Android). Taken
   /// only once.
   static String? takeInitialStoreSong() {
     if (_storeSongTaken) return null;
@@ -160,7 +160,7 @@ enum AppShortcut {
   /// «پخش تصادفی کتابخانه»
   shuffle,
 
-  /// «ادامه‌ی پخش»
+  /// «ادامهٔ پخش»
   resume,
 
   /// «جست‌وجو»

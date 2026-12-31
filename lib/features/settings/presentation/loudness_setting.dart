@@ -42,7 +42,7 @@ class LoudnessSetting extends StatelessWidget {
                     ButtonSegment(
                       value: LoudnessMode.track,
                       label: Text('هر آهنگ'),
-                      tooltip: 'همه‌ی آهنگ‌ها به یک بلندی',
+                      tooltip: 'همهٔ آهنگ‌ها به یک بلندی',
                     ),
                     ButtonSegment(
                       value: LoudnessMode.album,

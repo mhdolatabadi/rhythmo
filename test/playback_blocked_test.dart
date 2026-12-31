@@ -78,12 +78,12 @@ void main() {
     engine.errorCtl.add(const PlaybackBlocked());
     await tester.pump();
 
-    expect(find.text('برای پخش، دکمه‌ی پخش را بزن.'), findsOneWidget);
+    expect(find.text('برای پخش، دکمهٔ پخش را بزن.'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.byTooltip('پخش'));
     await tester.pump();
-    expect(find.text('برای پخش، دکمه‌ی پخش را بزن.'), findsNothing);
+    expect(find.text('برای پخش، دکمهٔ پخش را بزن.'), findsNothing);
     expect(find.text('خواننده'), findsOneWidget);
   });
 }

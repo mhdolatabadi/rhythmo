@@ -138,7 +138,8 @@ Future<void> _pump(WidgetTester tester, Size logical, double ratio,
   await tester.pumpAndSettle();
   await tester.runAsync(() async {
     final context = tester.element(find.byType(Scaffold).first);
-    await precacheImage(const AssetImage('assets/icon/rhythmo.png'), context);
+    await precacheImage(
+        const AssetImage('assets/icon/rhythmo-mark.png'), context);
   });
   await tester.pump();
 }
@@ -358,10 +359,18 @@ void main() {
   for (final (out, logical, ratio, scenes) in runs) {
     for (final (name, guest, reach) in scenes) {
       testWidgets(name, (tester) async {
-        await _pump(tester, logical, ratio,
-            guest: guest, deviceDownloads: name == 'catalog-offline-action');
-        await reach(tester);
-        await _capture(tester, out, name);
+        // Tests draw shadows as solid shapes unless told otherwise, which put
+        // a hard red edge under the logo in the store screenshots. The test
+        // binding checks the flag is back before the test ends.
+        debugDisableShadows = false;
+        try {
+          await _pump(tester, logical, ratio,
+              guest: guest, deviceDownloads: name == 'catalog-offline-action');
+          await reach(tester);
+          await _capture(tester, out, name);
+        } finally {
+          debugDisableShadows = true;
+        }
       }, skip: !_enabled);
     }
   }

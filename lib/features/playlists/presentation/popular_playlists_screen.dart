@@ -732,9 +732,12 @@ class _MosaicCover extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget square(int i) => ColoredBox(
           color: artworkTint('$seed-$i'),
-          child: Center(
-            child: Icon(RhythmoIcons.musicNotes,
-                color: RhythmoColors.onSurface.withValues(alpha: 0.32)),
+          child: LayoutBuilder(
+            builder: (context, box) => RhythmoCoverRhythm(
+              seed: '$seed-$i',
+              size: box.biggest.shortestSide * 0.36,
+              color: RhythmoColors.onSurface.withValues(alpha: 0.4),
+            ),
           ),
         );
     final count = tiles.clamp(1, 4);

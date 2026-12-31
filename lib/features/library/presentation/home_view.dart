@@ -493,7 +493,8 @@ class _ShelfItem extends StatelessWidget {
           children: [
             Stack(
               children: [
-                RhythmoArtworkTile(seed: track.id, track: track, size: size),
+                RhythmoArtworkTile(
+                    seed: track.id, track: track, size: size, menuCorner: true),
                 PositionedDirectional(
                   top: 0,
                   end: 0,

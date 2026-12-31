@@ -189,23 +189,25 @@ class _MiniArtwork extends StatelessWidget {
         ? RhythmoIcons.warningCircle
         : track.isLocal
             ? RhythmoIcons.deviceMobile
-            : RhythmoIcons.musicNote;
+            : null;
     final radius = size >= 44 ? RhythmoRadii.sm : RhythmoRadii.xs;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        color: artworkTint(track.id),
         borderRadius: BorderRadius.circular(radius),
       ),
       child: TrackCover(
           track: track,
           radius: radius,
-          child: Icon(
-            icon,
-            size: size * 0.36,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          )),
+          child: icon == null
+              ? RhythmoCoverRhythm(seed: track.id, size: size * 0.42)
+              : Icon(
+                  icon,
+                  size: size * 0.36,
+                  color: RhythmoColors.onSurfaceVariant,
+                )),
     );
   }
 }
@@ -247,7 +249,7 @@ class _MiniTrackText extends StatelessWidget {
             PlayerStatus.loading ||
             PlayerStatus.buffering =>
               'در حال بارگذاری…',
-            _ when needsTap => 'برای پخش، دکمه‌ی پخش را بزن.',
+            _ when needsTap => 'برای پخش، دکمهٔ پخش را بزن.',
             _ => trackSubtitle(track),
           },
           maxLines: 1,

@@ -538,7 +538,7 @@ void main() {
       await tester.pump(StoreController.searchDelay);
       await tester.pumpAndSettle();
       expect(find.text('آهنگی پیدا نشد'), findsOneWidget);
-      await tester.tap(find.byTooltip('پاک کردن جستجو'));
+      await tester.tap(find.byTooltip('پاک کردن جست‌وجو'));
       await tester.pumpAndSettle();
       expect(find.text('Song 2'), findsOneWidget);
     });

@@ -102,17 +102,26 @@ source artwork and screenshots next to the code that renders them.
 
 | Asset | Source and current output |
 | --- | --- |
-| App mark and launcher | [Icon generator](tool/generate_icons.py), [canonical pulse-play PNG](assets/icon/rhythmo.png), and [Android launcher resources](android/app/src/main/res/) |
-| Web and public-site marks | [Web icons](web/icons/) and the [public-site PNG](server/internal/httpapi/public/rhythmo.png), both generated from the same artwork |
+| App icon (launcher, stores, share cards) | [Icon generator](tool/generate_icons.py), [canonical bar-play PNG](assets/icon/rhythmo.png), [Android launcher resources](android/app/src/main/res/) and the [share-card copy](server/internal/ogimage/rhythmo.png) |
+| Small mark (headers, sign-in, browser tab) | The same four bars, 15% larger in their tile: [app](assets/icon/rhythmo-mark.png), [public site](server/internal/httpapi/public/rhythmo.png) and [favicon](web/icons/favicon.svg) |
+| Installed web app | [Web icons](web/icons/), generated from the same artwork |
+| Link preview of the site | [social.png](server/internal/httpapi/public/social.png), drawn from [social.html](store/tools/social.html) by `store/tools/misc.js` |
 | Type, colors, spacing and controls | [Flutter design tokens](lib/core/design/tokens.dart) and the component guidance below |
 | App screenshots | [Desktop reference screenshots](docs/screenshots/) and the [screenshot fixture](test/screenshots/app_screenshots_test.dart) |
 | Android store listing | [Phone screenshots, graphics and teaser](store/listing/) and their [generation instructions](store/README.md) |
 
+**The mark.** Four sound bars, each shorter than the last, form a play button
+pointing right in both writing directions. Three bars are ember and the last
+is violet; in one colour (themed icons, notifications) all four match. It is
+always flat: no gradient, gloss or shadow inside the tile.
+
 Keep the identity up to date as part of the change that affects it:
 
 - For a logo change, edit the generator, run `python3 tool/generate_icons.py`,
-  and review the Flutter asset, Android launcher, PWA and public-site versions
-  together.
+  then `node store/tools/misc.js` for the graphics that carry the logo, and
+  review the Flutter asset, Android launcher, PWA, public-site and share-card
+  versions together. Never place a logo file by hand.
+- Use the small mark up to 56px and the full icon above that.
 - For a visible layout or interaction change, rerun the screenshot fixture
   and review the affected phone and desktop views in Persian RTL. Replace
   the affected reference screenshots and refresh the storefront exports
@@ -135,9 +144,8 @@ administration, search actions and discovery with an active player.
 the owner)*
 
 rhythmo is a dark room with music playing. The canvas is near-black
-night, lit by a still aurora of two lights: ember red from the top corner
-(the music, and anything you can press to make it play) and a cool violet
-from the opposite side (secondary, the library's quiet companion). These
+navy night, with a still and very faint trace of two lights: ember red in the
+top corner and a cool violet on the opposite side. These
 are the only two brand colours; a screen is never tinted by the playing
 track (a cover without art still gets its own quiet tile colour). Surfaces
 are frosted glass: translucent, softly bordered, and blurred only where a
@@ -169,11 +177,16 @@ A near-black night with one warm and one cool light.
   line in lyrics, focus rings and the active tab. Text on it is
   **On-ember** (#250005).
 - **White** (Text on night) marks what is on or playing: every play
-  button (`rhythmoPlayStyle`), the dock's selected item, switches that
+  button (`rhythmoPlayStyle` in the app, `.button.play` and
+  `.icon-button.play` on the public site), the dock's selected icon, switches that
   are on and slider tracks. Text buttons are plain text colour, not
   ember.
 - **Artwork tints** (`artworkTint`): tiles standing in for missing cover
-  art take dark hues between violet and ember only, never green or blue.
+  art take dark hues between violet and ember only, never green or blue. A
+  song shows five sound bars on its tint (`RhythmoCoverRhythm`), with heights
+  from the song's id, so a library without covers still has variety. Bars
+  and icons on a tint keep the dark theme's muted colour in both themes. A
+  tile that is not a song shows an icon.
 - **Ember Container** (#462026) with **On-ember Container** (#FFDADB): the
   playing track's artwork tile and other "now" highlights.
 
@@ -184,9 +197,10 @@ A near-black night with one warm and one cool light.
 
 ### Neutral
 - **Night** (#070810): the canvas, from which the ambient gradient
-  (#17101D → #090B14 → night) rises. On it sit two blurred glows, ember
-  (26%) at the top end corner and violet (20%) on the start side, fading
-  into night at the bottom (`RhythmoBackdrop`). The aurora never moves.
+  (#11142A → #0A0C18 → night) rises. On it sit two blurred glows, ember
+  (6%) at the top end corner and violet (8%) on the start side, fading
+  into night at the bottom (`RhythmoBackdrop`). It stays navy and never
+  moves. The web splash and the Android start window use plain night.
 - **Surface / Surface Strong / Surface Raised** (#121522, #191D2D,
   #23283A): glass bases, sheets and the highest container.
 - **Text** (#F5F1F7) and **Text Muted** (#A9A1AE): both meet 4.5:1 on every
@@ -199,7 +213,8 @@ A near-black night with one warm and one cool light.
 ### Named Rules
 **The One Light Rule.** A screen has one bright filled control at a time:
 the action that matters most. Where music plays that is the white play
-button; elsewhere it is ember. Everything else is white-on-state, tonal,
+button; elsewhere it is ember. The public site's header buttons are outlined
+for this reason. Everything else is white-on-state, tonal,
 outlined or text.
 
 **The No-Grey-On-Colour Rule.** Text on a tint or container uses that
@@ -240,6 +255,11 @@ not by lines.
 **The Diacritic Room Rule.** Persian body text never goes below a 1.5 line
 height; Arabic-script marks must not collide.
 
+### Spelling
+The copy uses one form of each word: «جست‌وجو», never «جستجو», and the hamza
+form of the ezafe, «همهٔ آهنگ‌ها», never «همه‌ی آهنگ‌ها».
+`test/persian_copy_test.dart` checks both.
+
 ## Layout
 
 - **Phones** (from 360px): a 16px gutter, and 24px for sheet and section
@@ -260,7 +280,8 @@ height; Arabic-script marks must not collide.
   shared playback, details and personal audio sharing. Keep a dark circular
   backing behind the white dots over artwork. Enqueue silently until explicit
   playback and allow removal of individual upcoming queue entries.
-- **Density:** list covers are 40px and track rows 56px tall; controls
+- **Density:** list covers are 40px (48px in «موسیقی من») and track rows at
+  least 56px tall; controls
   stay compact visually but every touch target is still at least 48px.
 - **Direction:** RTL by default. Time and transport stay left to right, as
   on every player. Each lyric line takes the direction of its own text.
@@ -280,14 +301,13 @@ height; Arabic-script marks must not collide.
   account, playback, queue and appearance share the same card and row spacing
   (`SettingsGroup`).
 - **One way in.** Each place has a single entry point.
-  - **Header:** the brand and the notifications bell, nothing else.
+  - **Header:** the brand, search, the notifications bell and the account.
   - **Dock** (`RhythmoDock`, built on `RhythmoDockBar`): the main
-    navigation. The mini player sits above one pill of خانه، جست‌وجو،
-    موسیقی من and حساب. The pill is as wide as its items, centred, with an
-    equal gap between items. The selected item is a white pill with its
-    name; the others show only their icon, each a 48px target. The pill is
-    flat and opaque, not blurred. Guests get the same dock with خانه،
-    گنجینه and ورود.
+    navigation, a full-width row on the page's own colour with three icons:
+    موسیقی من، خانه and پسندیده‌ها. Icons show no names; each keeps its name
+    for tooltips and screen readers, and a 48px target. The selected icon is
+    filled and bright, the rest are muted. The mini player sits flush above
+    it. Guests get the same dock with خانه، گنجینه and ورود.
   - **خانه:** puts «افزودن موسیقی» for an empty library or «ادامه بده» for a returning listener first. Discovery shortcuts follow. It also shows the newest tracks
     and what was played lately. It is capped at 880px like the library.
   - **موسیقی من:** its tabs hold پسندیده‌ها, and the «+» add button lives
@@ -342,7 +362,7 @@ All live in `lib/core/design/` and are exported from `design.dart`.
 - **RhythmoTrackRow:**
   - Layout: artwork tile, title, the artist (or where it plays from), then
     supporting detail such as the file size, then actions.
-  - At least 64px tall, with single-line ellipsis in any script.
+  - At least 56px tall, with single-line ellipsis in any script.
   - The playing row uses the ember container tile with a waveform.
 - **RhythmoSectionHeader:** a title (marked as a heading for screen readers),
   an optional subtitle and an optional trailing action.

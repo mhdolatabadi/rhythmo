@@ -292,7 +292,7 @@ class FakeLinkImportsApi implements LinkImportsApi {
           fileName: 'song.m4a',
           site: 'www.youtube.com',
           title:
-              'یک عنوان خیلی خیلی طولانی برای ویدیو که در صفحه‌ی باریک جا نمی‌شود',
+              'یک عنوان خیلی خیلی طولانی برای ویدیو که در صفحهٔ باریک جا نمی‌شود',
           artist: 'Singer',
           thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hq.jpg',
           durationSeconds: 215,
@@ -783,8 +783,7 @@ void main() {
 
     expect(api.deleted, ['valid-token']);
     expect(await tokens.read(), isNull);
-    expect(
-        find.text('حساب کاربری‌ات و همه‌ی اطلاعاتش حذف شد.'), findsOneWidget);
+    expect(find.text('حساب کاربری‌ات و همهٔ اطلاعاتش حذف شد.'), findsOneWidget);
     expect(find.text('فهرست‌های پخش محبوب'), findsOneWidget);
     expect(find.text('حذف حساب کاربری'), findsNothing);
     expect(find.widgetWithText(Tab, 'آهنگ‌ها'), findsNothing);
@@ -1441,7 +1440,7 @@ void main() {
         for (var i = 0; i < 20; i++)
           Track(
             id: 's$i',
-            title: 'یک عنوان خیلی خیلی طولانی برای آهنگ شماره‌ی $i Long Title',
+            title: 'یک عنوان خیلی خیلی طولانی برای آهنگ شمارهٔ $i Long Title',
             artist: 'Artist with a really long name number $i',
             contentType: 'audio/mpeg',
             sizeBytes: 3 * 1024 * 1024,
@@ -1488,7 +1487,7 @@ void main() {
       // An empty link is caught before asking the server.
       await tester.tap(find.widgetWithText(FilledButton, 'بررسی لینک'));
       await tester.pumpAndSettle();
-      expect(find.text('لینک صفحه‌ی آهنگ یا فایل را بچسبان.'), findsOneWidget);
+      expect(find.text('لینک صفحهٔ آهنگ یا فایل را بچسبان.'), findsOneWidget);
       expect(api.submitted, isEmpty);
 
       api.refuseWith = 'no_audio';
@@ -2361,8 +2360,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await _revealSetting(
-        tester, find.text('در نسخه‌ی وب، کش را خود مرورگر مدیریت می‌کند.'));
-    expect(find.text('در نسخه‌ی وب، کش را خود مرورگر مدیریت می‌کند.'),
+        tester, find.text('در نسخهٔ وب، کش را خود مرورگر مدیریت می‌کند.'));
+    expect(find.text('در نسخهٔ وب، کش را خود مرورگر مدیریت می‌کند.'),
         findsOneWidget);
     expect(find.text('پاک کردن کش'), findsNothing);
   });

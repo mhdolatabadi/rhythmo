@@ -106,7 +106,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showRhythmoConfirm(
       context,
       title: 'کش پاک شود؟',
-      message: 'آهنگ‌های «موسیقی من» در فضای ابری می‌مانند و دفعه‌ی بعد دوباره '
+      message: 'آهنگ‌های «موسیقی من» در فضای ابری می‌مانند و دفعهٔ بعد دوباره '
           'از اینترنت پخش می‌شوند.',
       confirmLabel: 'پاک کن',
       destructive: false,
@@ -122,8 +122,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _signOutEverywhere(Future<void> Function() signOut) async {
     final confirmed = await showRhythmoConfirm(
       context,
-      title: 'از همه‌ی دستگاه‌ها خارج شوی؟',
-      message: 'روی همه‌ی گوشی‌ها و مرورگرهای دیگر از حسابت خارج می‌شوی و باید '
+      title: 'از همهٔ دستگاه‌ها خارج شوی؟',
+      message: 'روی همهٔ گوشی‌ها و مرورگرهای دیگر از حسابت خارج می‌شوی و باید '
           'دوباره وارد شوی. این دستگاه وارد می‌ماند.',
       confirmLabel: 'خروج از بقیه',
       destructive: false,
@@ -138,7 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(ok
-          ? 'از همه‌ی دستگاه‌های دیگر خارج شدی.'
+          ? 'از همهٔ دستگاه‌های دیگر خارج شدی.'
           : 'خروج از دستگاه‌های دیگر ناموفق بود. دوباره امتحان کن.'),
     ));
   }
@@ -199,7 +199,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     when widget.email != null)
                   ListTile(
                     leading: const Icon(RhythmoIcons.userCircle),
-                    title: const Text('نمایه‌ی عمومی'),
+                    title: const Text('نمایهٔ عمومی'),
                     subtitle: const Text(
                         'شناسه، معرفی، دنبال‌کننده‌ها و مسدودشده‌ها'),
                     onTap: () => Navigator.of(context).push(
@@ -274,7 +274,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     leading: Icon(RhythmoIcons.database),
                     title: Text('کش موسیقی'),
                     subtitle:
-                        Text('در نسخه‌ی وب، کش را خود مرورگر مدیریت می‌کند.'),
+                        Text('در نسخهٔ وب، کش را خود مرورگر مدیریت می‌کند.'),
                   ),
                 ListTile(
                   leading: const Icon(RhythmoIcons.shieldCheck),
@@ -315,9 +315,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (widget.onSignOutEverywhere case final signOut?)
                   ListTile(
                     leading: const Icon(RhythmoIcons.signOut),
-                    title: const Text('خروج از همه‌ی دستگاه‌ها'),
+                    title: const Text('خروج از همهٔ دستگاه‌ها'),
                     subtitle: const Text(
-                      'اگر گوشی یا رمزت دست کس دیگری افتاده، بقیه‌ی نشست‌ها را ببند',
+                      'اگر گوشی یا رمزت دست کس دیگری افتاده، بقیهٔ نشست‌ها را ببند',
                     ),
                     onTap: () => _signOutEverywhere(signOut),
                   ),

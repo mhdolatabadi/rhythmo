@@ -3,6 +3,7 @@ package ogimage
 import (
 	"bytes"
 	"image/jpeg"
+	"os"
 	"strings"
 	"testing"
 )
@@ -34,6 +35,21 @@ func TestRenderDrawsACardOfThePreviewSize(t *testing.T) {
 	other, err := Render(Card{Kicker: "آهنگ", Title: "برف", Footer: "rhythmo.ir"})
 	if err != nil || bytes.Equal(song, other) {
 		t.Fatalf("different songs drew the same card: %v", err)
+	}
+}
+
+// The generator writes both files; a new logo must reach the share cards too.
+func TestCardsCarryTheAppIcon(t *testing.T) {
+	app, err := os.ReadFile("../../../assets/icon/rhythmo.png")
+	if err != nil {
+		t.Skip("the app's assets are not next to the server")
+	}
+	card, err := files.ReadFile("rhythmo.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(app, card) {
+		t.Error("the share cards' logo differs from the app's: run tool/generate_icons.py")
 	}
 }
 

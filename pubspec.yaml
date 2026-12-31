@@ -43,6 +43,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/rhythmo.png
+    - assets/icon/rhythmo-mark.png
 
   # Bundled so Persian text never waits on a runtime font download from Google.
   fonts:

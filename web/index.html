@@ -6,7 +6,7 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="ریتمو — پخش‌کنندهٔ موسیقی ابری شخصی">
-  <meta name="theme-color" content="#121318">
+  <meta name="theme-color" content="#070810">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ریتمو">
@@ -14,27 +14,28 @@
   <link rel="manifest" href="manifest.json">
   <title>ریتمو</title>
   <style>
-    /* Shown while Flutter downloads and starts; removed on its first frame. */
+    /* Colours are the tokens in lib/core/design/tokens.dart.
+       Shown while Flutter downloads and starts; removed on its first frame. */
     @font-face {
       font-family: Vazirmatn;
       src: url("assets/assets/fonts/Vazirmatn-Regular.ttf") format("truetype");
       font-display: swap;
     }
-    html, body { margin: 0; height: 100%; background: #121318; }
+    html, body { margin: 0; height: 100%; background: #070810; }
     #splash {
       position: fixed; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 20px;
-      color: #e3e2e9; font-family: Vazirmatn, Tahoma, sans-serif;
+      align-items: center; justify-content: center; gap: 24px;
+      color: #f5f1f7; font-family: Vazirmatn, Tahoma, sans-serif;
       transition: opacity 250ms ease-out;
     }
     #splash.hidden { opacity: 0; pointer-events: none; }
-    #splash img { width: 72px; height: 72px; }
+    #splash img { width: 72px; height: 72px; border-radius: 18px; }
     #splash .spinner {
       width: 32px; height: 32px; border-radius: 50%;
-      border: 3px solid rgba(170, 199, 255, 0.25); border-top-color: #aac7ff;
+      border: 3px solid #23283a; border-top-color: #ff626a;
       animation: spin 0.9s linear infinite;
     }
-    #splash .slow { display: none; max-width: 280px; text-align: center; font-size: 14px; color: #c4c6d0; line-height: 1.8; }
+    #splash .slow { display: none; max-width: 280px; text-align: center; font-size: 14px; color: #a9a1ae; line-height: 1.8; }
     #splash.slow .slow { display: block; }
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { #splash .spinner { animation-duration: 3s; } }

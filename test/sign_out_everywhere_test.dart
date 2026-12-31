@@ -36,7 +36,7 @@ Widget _settings(Future<void> Function() signOut,
       ),
     );
 
-const _tile = 'خروج از همه‌ی دستگاه‌ها';
+const _tile = 'خروج از همهٔ دستگاه‌ها';
 final _page = find.byType(Scrollable).first;
 
 void main() {
@@ -114,12 +114,12 @@ void main() {
 
     await tester.tap(find.text(_tile));
     await tester.pumpAndSettle();
-    expect(find.text('از همه‌ی دستگاه‌ها خارج شوی؟'), findsOneWidget);
+    expect(find.text('از همهٔ دستگاه‌ها خارج شوی؟'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('خروج از بقیه'));
     await tester.pumpAndSettle();
     expect(calls, 1);
-    expect(find.text('از همه‌ی دستگاه‌های دیگر خارج شدی.'), findsOneWidget);
+    expect(find.text('از همهٔ دستگاه‌های دیگر خارج شدی.'), findsOneWidget);
   });
 
   testWidgets('a failure is reported', (tester) async {
