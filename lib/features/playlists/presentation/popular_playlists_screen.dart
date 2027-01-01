@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:rhythmo/features/library/presentation/rhythmo_dock.dart';
 import 'package:rhythmo/core/widgets/rhythmo_brand.dart';
 import 'package:rhythmo/core/persian_digits.dart';
@@ -719,8 +721,9 @@ class _RankBadge extends StatelessWidget {
   }
 }
 
-/// A cover made of up to four tinted squares, one per track, seeded by the
-/// playlist so it keeps its look. The API lists no artwork for popular
+/// A cover of up to four tints, one per track, under one set of sound bars
+/// in the middle, clear of the rank and the play button. The playlist seeds
+/// both, so it keeps its look. The API lists no artwork for popular
 /// playlists yet, so the tints stand in for it.
 class _MosaicCover extends StatelessWidget {
   const _MosaicCover({required this.seed, required this.tiles});
@@ -730,21 +733,33 @@ class _MosaicCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget square(int i) => ColoredBox(
-          color: artworkTint('$seed-$i'),
-          child: LayoutBuilder(
-            builder: (context, box) => RhythmoCoverRhythm(
-              seed: '$seed-$i',
-              size: box.biggest.shortestSide * 0.36,
-              color: RhythmoColors.onSurface.withValues(alpha: 0.4),
-            ),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _tints(),
+        LayoutBuilder(
+          builder: (context, box) => RhythmoCoverRhythm(
+            seed: '$seed-0',
+            size: _barsSize(box.biggest.shortestSide),
+            color: RhythmoColors.onSurface.withValues(alpha: 0.4),
           ),
-        );
-    final count = tiles.clamp(1, 4);
-    if (count < 4) {
-      // Fewer than four tracks: one tint, so the cover never looks broken.
-      return square(0);
-    }
+        ),
+      ],
+    );
+  }
+
+  /// About a third of the cover, less where that would reach the corner
+  /// controls on a narrow phone.
+  static double _barsSize(double cover) {
+    const corner = RhythmoSpace.target + RhythmoSpace.sm;
+    return (cover * 0.36).clamp(0, math.max(24, cover - 2 * corner)).toDouble();
+  }
+
+  Widget _tints() {
+    Widget square(int i) => ColoredBox(
+        color: artworkTint('$seed-$i'), child: const SizedBox.expand());
+    // Fewer than four tracks: one tint, so the cover never looks broken.
+    if (tiles < 4) return square(0);
     return Column(
       children: [
         for (final row in const [0, 2])
