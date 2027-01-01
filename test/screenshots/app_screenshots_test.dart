@@ -217,6 +217,16 @@ Future<void> _openAdmin(WidgetTester tester, {bool inbox = false}) async {
 }
 
 final List<_Scene> _reviewScenes = [
+  (
+    'select-songs',
+    false,
+    (t) async {
+      await t.longPress(find.text('Slow Tide').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Echoes').first);
+      await t.pumpAndSettle();
+    }
+  ),
   ('settings', false, (t) => _go(t, 'حساب')),
   (
     'manage-tabs',

@@ -35,6 +35,7 @@ import 'package:rhythmo/features/library/presentation/home_view.dart';
 import 'package:rhythmo/features/social/presentation/friends_feed_screen.dart';
 import 'package:rhythmo/features/social/presentation/social_scope.dart';
 import 'package:rhythmo/features/library/presentation/rhythmo_dock.dart';
+import 'package:rhythmo/features/library/presentation/song_selection.dart';
 import 'package:rhythmo/features/library/presentation/track_metadata_editor.dart';
 import 'package:rhythmo/features/player/application/favorite_tracks.dart';
 import 'package:rhythmo/features/player/data/offline_songs.dart';
@@ -203,6 +204,18 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   /// The dock's selection; the app opens on the library.
   DockDestination _destination = DockDestination.library;
+
+  /// The songs selected in the list on screen; while there are any, the
+  /// header, the dock and the add button give way to the selection's own.
+  final _selection = SongSelectionController();
+  bool _selecting = false;
+
+  void _onSelectionChanged() {
+    if (mounted && _selecting != _selection.active) {
+      setState(() => _selecting = _selection.active);
+    }
+  }
+
   late final RecentSearchesController _recentSearches =
       widget.recentSearches ?? RecentSearchesController();
 
@@ -378,6 +391,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   @override
   void initState() {
     super.initState();
+    _selection.addListener(_onSelectionChanged);
     _syncFinished = widget.sync.finished.listen(_onSyncFinished);
     // Coming back from Bale or Telegram, show what was sent to the bot.
     _lifecycle = AppLifecycleListener(onResume: () {
@@ -456,6 +470,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     widget.notifications?.stopPolling();
     if (widget.recentSearches == null) _recentSearches.dispose();
     _tabs.dispose();
+    _selection.dispose();
     _lifecycle.dispose();
     widget.uploads.removeListener(_onUploadChanged);
     _syncFinished.cancel();
@@ -1036,14 +1051,36 @@ class _LibraryScreenState extends State<LibraryScreen>
     );
   }
 
+  static const double _wideToolbarHeight = 76;
+
+  Widget _selectionHeader() => ListenableBuilder(
+        listenable: _selection,
+        builder: (context, _) => switch (_selection.host) {
+          final host? => SongSelectionHeader(host: host),
+          null => const SizedBox.shrink(),
+        },
+      );
+
   /// The brand and actions, over every dock destination; the library adds
   /// its category tabs as [bottom].
   Widget _appBar(BuildContext context, {PreferredSizeWidget? bottom}) {
     final wide = MediaQuery.sizeOf(context).width >= 720;
+    if (_selecting) {
+      return SliverAppBar(
+        pinned: true,
+        automaticallyImplyLeading: false,
+        // As tall as the header it stands in for, tabs included.
+        toolbarHeight: (wide ? _wideToolbarHeight : kToolbarHeight) +
+            (bottom?.preferredSize.height ?? 0),
+        titleSpacing: wide ? RhythmoSpace.xxl : RhythmoSpace.sm,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        title: _selectionHeader(),
+      );
+    }
     return wide
         ? SliverAppBar(
             pinned: true,
-            toolbarHeight: 76,
+            toolbarHeight: _wideToolbarHeight,
             titleSpacing: 32,
             title: const RhythmoBrand(compact: false),
             actions: _headerActions(context),
@@ -1060,8 +1097,10 @@ class _LibraryScreenState extends State<LibraryScreen>
           );
   }
 
-  void _selectDestination(DockDestination destination) =>
-      setState(() => _destination = destination);
+  void _selectDestination(DockDestination destination) {
+    _selection.clear();
+    setState(() => _destination = destination);
+  }
 
   Widget _destinationBody(BuildContext context) => switch (_destination) {
         DockDestination.search => _searchDestination(),
@@ -1107,7 +1146,9 @@ class _LibraryScreenState extends State<LibraryScreen>
             headerSliverBuilder: (context, _) => [_header(context)],
             body: TabBarView(
               controller: _tabs,
-              physics: libraryTabViewPhysics(),
+              physics: _selecting
+                  ? const NeverScrollableScrollPhysics()
+                  : libraryTabViewPhysics(),
               children: [
                 for (final tab in _visibleTabs)
                   _Tab(key: ValueKey(tab), child: _tabBody(tab))
@@ -1131,10 +1172,14 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
-        // Navigating back from a dock destination returns to the library.
-        canPop: _destination == DockDestination.library,
+        // Navigating back from a dock destination returns to the library,
+        // and back ends a selection before anything else.
+        canPop: _destination == DockDestination.library && !_selecting,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && mounted) {
+          if (didPop || !mounted) return;
+          if (_selection.active) {
+            _selection.clear();
+          } else {
             _selectDestination(DockDestination.library);
           }
         },
@@ -1144,13 +1189,28 @@ class _LibraryScreenState extends State<LibraryScreen>
   Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       extendBody: true,
-      bottomNavigationBar: RhythmoDock(
-        player: widget.player,
-        selected: _destination,
-        onSelect: _selectDestination,
+      bottomNavigationBar: ListenableBuilder(
+        listenable: Listenable.merge([
+          _selection,
+          // What the selection's actions offer depends on these.
+          if (_selecting) ...[
+            _libraryChanges,
+            widget.player.currentTrackChanges,
+            widget.player.favorites,
+          ],
+        ]),
+        builder: (context, _) => switch (_selection.host) {
+          final host? => SongSelectionBar(player: widget.player, host: host),
+          null => RhythmoDock(
+              player: widget.player,
+              selected: _destination,
+              onSelect: _selectDestination,
+            ),
+        },
       ),
       floatingActionButtonLocation: const _LibraryAddButtonLocation(),
-      floatingActionButton: _destination != DockDestination.library ||
+      floatingActionButton: _selecting ||
+              _destination != DockDestination.library ||
               _visibleTabs[_tabs.index] != LibraryTab.tracks
           ? null
           : FloatingActionButton(
@@ -1263,6 +1323,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     VoidCallback? onPlay,
   }) =>
       _TrackList(
+        selection: _selection,
         collapseLectures: collapseLectures,
         asSliver: asSliver,
         onPlay: onPlay,
@@ -1299,6 +1360,7 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   Widget _searchDestination() => LibrarySearchScreen(
         embedded: true,
+        selectionHeader: _selecting ? _selectionHeader() : null,
         onBack: () => _selectDestination(DockDestination.library),
         changes: _libraryChanges,
         tracks: _unifiedTracks,
@@ -1732,6 +1794,7 @@ class _TrackGroupScreen extends StatelessWidget {
 class _TrackList extends StatefulWidget {
   const _TrackList({
     this.top,
+    this.selection,
     required this.tracks,
     required this.player,
     this.playlists,
@@ -1756,6 +1819,10 @@ class _TrackList extends StatefulWidget {
 
   /// Shown above the search, scrolling with the list.
   final Widget? top;
+
+  /// Where the screen shows this list's selection; without it, songs cannot
+  /// be selected.
+  final SongSelectionController? selection;
   final List<Track> tracks;
   final PlayerController player;
   final PlaylistsController? playlists;
@@ -1800,89 +1867,85 @@ class _TrackList extends StatefulWidget {
   State<_TrackList> createState() => _TrackListState();
 }
 
-class _TrackListState extends State<_TrackList> {
+class _TrackListState extends State<_TrackList> implements SongSelectionHost {
   final Set<String> _selectedIds = {};
+
+  bool get _selecting => _selectedIds.isNotEmpty;
 
   @override
   void didUpdateWidget(covariant _TrackList oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final before = _selectedIds.length;
     _selectedIds.retainAll(widget.tracks.map((track) => track.id));
+    if (_selectedIds.length != before) {
+      // The screen around this list is being built; tell it afterwards.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.selection?.update(this);
+      });
+    }
   }
 
-  void _toggleSelection(Track track) => setState(() {
+  @override
+  void dispose() {
+    if (widget.selection case final selection? when _selecting) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => selection.detach(this));
+    }
+    super.dispose();
+  }
+
+  void _select(VoidCallback change) {
+    setState(change);
+    widget.selection?.update(this);
+  }
+
+  void _toggleSelection(Track track) => _select(() {
         if (!_selectedIds.remove(track.id)) _selectedIds.add(track.id);
       });
 
-  /// Pinned above the rows while songs are selected, so its actions stay in
-  /// reach however far the list scrolls.
-  Widget _selectionBar(List<Track> visible) {
-    final selected = widget.tracks
-        .where((track) => _selectedIds.contains(track.id))
-        .toList();
-    final allVisible = visible.isNotEmpty &&
-        visible.every((track) => _selectedIds.contains(track.id));
-    final theme = Theme.of(context);
-    final single =
-        selected.length == 1 ? _actionsFor(context, selected.single) : null;
-    return Material(
-      color: theme.colorScheme.surface,
-      child: SizedBox(
-        height: _SelectionBarDelegate.height,
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: 'لغو انتخاب',
-              onPressed: () => setState(_selectedIds.clear),
-              icon: const Icon(RhythmoIcons.x),
-            ),
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  '${persianDigits(selected.length)} آهنگ انتخاب‌شده',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: allVisible ? 'لغو انتخاب همه' : 'انتخاب همه',
-              onPressed: visible.isEmpty
-                  ? null
-                  : () => setState(() {
-                        final ids = visible.map((track) => track.id);
-                        if (allVisible) {
-                          _selectedIds.removeAll(ids);
-                        } else {
-                          _selectedIds.addAll(ids);
-                        }
-                      }),
-              icon: Icon(allVisible
-                  ? RhythmoIcons.checkCircleFill
-                  : RhythmoIcons.checkCircle),
-            ),
-            IconButton(
-              tooltip: 'پخش انتخاب‌شده‌ها',
-              onPressed: selected.isEmpty
-                  ? null
-                  : () => _playLibraryTracks(context, widget.player, selected,
-                      onReady: () => setState(_selectedIds.clear)),
-              icon: const Icon(RhythmoIcons.playFill),
-            ),
-            if (single != null)
-              single
-            else if (selected.length > 1)
-              _bulkActions(context, selected),
-          ],
-        ),
-      ),
-    );
-  }
+  List<Track> get _selected => [
+        for (final track in _sortedTracks)
+          if (_selectedIds.contains(track.id)) track
+      ];
 
-  /// «اقدامات انتخاب‌شده‌ها»: what the row menu offers, for several songs.
-  /// Listening actions apply to every song; managing ones only to the
-  /// listener's own songs, as on each row.
-  Widget _bulkActions(BuildContext context, List<Track> selected) {
+  /// The songs «انتخاب همه» takes: folded lectures only once selected.
+  Iterable<Track> get _selectable => widget.collapseLectures
+      ? widget.tracks.where((track) => !isLecture(track))
+      : widget.tracks;
+
+  @override
+  int get selectedCount => _selectedIds.length;
+
+  @override
+  bool get allSelected =>
+      _selectable.isNotEmpty &&
+      _selectable.every((track) => _selectedIds.contains(track.id));
+
+  @override
+  void clearSelection() => _select(_selectedIds.clear);
+
+  @override
+  void toggleSelectAll() => _select(() {
+        if (allSelected) {
+          _selectedIds.clear();
+        } else {
+          _selectedIds.addAll(_selectable.map((track) => track.id));
+        }
+      });
+
+  /// What the selected songs can do, in groups that go to the server or the
+  /// device. Listening actions apply to every song; managing ones only to
+  /// the listener's own songs, as on each row.
+  ({
+    List<Track> selected,
+    List<Track> own,
+    List<Track> toUpload,
+    List<Track> toDownload,
+    List<Track> onServer,
+    List<Track> onDevice,
+    List<Track> queueable,
+  }) _selectionGroups() {
+    final selected = _selected;
     final own = [
       for (final track in selected)
         if (track.isPersonalAudio && widget.isDeleting?.call(track.id) != true)
@@ -1916,107 +1979,102 @@ class _TrackListState extends State<_TrackList> {
       for (final track in selected)
         if (widget.player.track?.id != track.id) track
     ];
+    return (
+      selected: selected,
+      own: own,
+      toUpload: toUpload,
+      toDownload: toDownload,
+      onServer: onServer,
+      onDevice: onDevice,
+      queueable: queueable,
+    );
+  }
+
+  /// Runs [action] and ends the selection.
+  VoidCallback _ending(VoidCallback action) => () {
+        action();
+        clearSelection();
+      };
+
+  @override
+  List<SongSelectionAction> get mainActions {
+    final groups = _selectionGroups();
+    final selected = groups.selected;
+    final sync = widget.sync;
+    return [
+      SongSelectionAction(
+          RhythmoIcons.playFill,
+          'پخش',
+          () => _playLibraryTracks(context, widget.player, selected,
+              onReady: clearSelection)),
+      SongSelectionAction(
+          RhythmoIcons.queue,
+          'پخش بعدی',
+          groups.queueable.isEmpty
+              ? null
+              : _ending(
+                  () => _enqueueAll(context, groups.queueable, next: true))),
+      if (widget.playlists case final playlists?)
+        SongSelectionAction(RhythmoIcons.playlist, 'فهرست پخش',
+            _ending(() => addTracksToPlaylist(context, playlists, selected))),
+      if (sync != null)
+        SongSelectionAction(
+            RhythmoIcons.cloudArrowDown,
+            'دانلود',
+            groups.toDownload.isEmpty
+                ? null
+                : _ending(() => groups.toDownload.forEach(sync.download))),
+    ];
+  }
+
+  @override
+  List<SongSelectionAction> get moreActions {
+    final groups = _selectionGroups();
+    final selected = groups.selected;
+    final sync = widget.sync;
     final allLiked =
         selected.every((track) => widget.player.favorites.contains(track.id));
-    final error = Theme.of(context).colorScheme.error;
-
-    PopupMenuItem<VoidCallback> item(
-      IconData icon,
-      String label,
-      VoidCallback action, {
-      bool destructive = false,
-    }) =>
-        PopupMenuItem(
-          value: action,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(icon, color: destructive ? error : null),
-            title: Text(
-              label,
-              style: destructive ? TextStyle(color: error) : null,
-            ),
-          ),
-        );
     String count(List<Track> tracks) => tracks.length == selected.length
         ? ''
         : ' (${persianDigits(tracks.length)})';
-    void done() => setState(_selectedIds.clear);
-
-    final items = <PopupMenuEntry<VoidCallback>>[
-      if (queueable.isNotEmpty) ...[
-        item(RhythmoIcons.queue, 'پخش بعدی', () {
-          _enqueueAll(context, queueable, next: true);
-          done();
-        }),
-        item(RhythmoIcons.listPlus, 'افزودن به صف', () {
-          _enqueueAll(context, queueable, next: false);
-          done();
-        }),
-      ],
-      item(
-        allLiked ? RhythmoIcons.heartFill : RhythmoIcons.heart,
-        allLiked ? 'نپسندیدن همه' : 'پسندیدن همه',
-        () {
-          _likeAll(context, selected, like: !allLiked);
-          done();
-        },
-      ),
-      if (widget.playlists case final playlists?)
-        item(RhythmoIcons.playlist, 'افزودن به فهرست پخش', () {
-          addTracksToPlaylist(context, playlists, selected);
-          done();
-        }),
-      if (toUpload.isNotEmpty)
-        item(RhythmoIcons.cloudArrowUp, 'آپلود به سرور${count(toUpload)}', () {
-          for (final track in toUpload) {
-            sync!.upload(track);
-          }
-          done();
-        }),
-      if (toDownload.isNotEmpty)
-        item(
-          RhythmoIcons.cloudArrowDown,
-          '${sync!.downloadsToDevice ? 'دانلود روی دستگاه' : 'دانلود فایل'}'
-          '${count(toDownload)}',
-          () {
-            for (final track in toDownload) {
-              sync.download(track);
-            }
-            done();
-          },
-        ),
+    return [
+      if (groups.queueable.isNotEmpty)
+        SongSelectionAction(RhythmoIcons.listPlus, 'افزودن به صف',
+            _ending(() => _enqueueAll(context, groups.queueable, next: false))),
+      SongSelectionAction(
+          allLiked ? RhythmoIcons.heartFill : RhythmoIcons.heart,
+          allLiked ? 'نپسندیدن همه' : 'پسندیدن همه',
+          _ending(() => _likeAll(context, selected, like: !allLiked))),
+      if (sync != null && groups.toUpload.isNotEmpty)
+        SongSelectionAction(
+            RhythmoIcons.cloudArrowUp,
+            'آپلود به سرور${count(groups.toUpload)}',
+            _ending(() => groups.toUpload.forEach(sync.upload))),
       if (sync != null &&
-          own.length == selected.length &&
-          own.every(sync.canShareTrack))
-        item(RhythmoIcons.shareNetwork, 'اشتراک‌گذاری فایل صوتی', () {
-          shareAudioFiles(context, sync, selected);
-        }),
-      if (onServer.isNotEmpty && widget.onSendManyToBot != null)
+          groups.own.length == selected.length &&
+          groups.own.every(sync.canShareTrack))
+        SongSelectionAction(RhythmoIcons.shareNetwork, 'اشتراک‌گذاری فایل صوتی',
+            () => shareAudioFiles(context, sync, selected)),
+      if (groups.onServer.isNotEmpty && widget.onSendManyToBot != null)
         for (final bot in widget.linkedBots)
-          item(RhythmoIcons.paperPlaneTilt,
-              'ارسال به ${bot.name}${count(onServer)}', () {
-            widget.onSendManyToBot!(onServer, bot);
-            done();
-          }),
-      if (onDevice.isNotEmpty && widget.onRemoveManyFromDevice != null)
-        item(RhythmoIcons.deviceMobile, 'حذف از دستگاه${count(onDevice)}', () {
-          widget.onRemoveManyFromDevice!(onDevice);
-          done();
-        },
-            destructive: onDevice
+          SongSelectionAction(
+              RhythmoIcons.paperPlaneTilt,
+              'ارسال به ${bot.name}${count(groups.onServer)}',
+              _ending(() => widget.onSendManyToBot!(groups.onServer, bot))),
+      if (groups.onDevice.isNotEmpty && widget.onRemoveManyFromDevice != null)
+        SongSelectionAction(
+            RhythmoIcons.deviceMobile,
+            'حذف از دستگاه${count(groups.onDevice)}',
+            _ending(() => widget.onRemoveManyFromDevice!(groups.onDevice)),
+            destructive: groups.onDevice
                 .any((track) => locationOf(track) == TrackLocation.device)),
-      if (onServer.isNotEmpty && widget.onDeleteMany != null)
-        item(RhythmoIcons.trash, 'حذف آهنگ‌ها${count(onServer)}', () {
-          widget.onDeleteMany!(onServer);
-          done();
-        }, destructive: true),
+      if (groups.onServer.isNotEmpty && widget.onDeleteMany != null)
+        SongSelectionAction(
+            RhythmoIcons.trash,
+            'حذف آهنگ‌ها${count(groups.onServer)}',
+            _ending(() => widget.onDeleteMany!(groups.onServer)),
+            destructive: true),
     ];
-    return PopupMenuButton<VoidCallback>(
-      tooltip: 'اقدامات انتخاب‌شده‌ها',
-      icon: const Icon(RhythmoIcons.dotsThreeVertical),
-      onSelected: (action) => action(),
-      itemBuilder: (context) => items,
-    );
   }
 
   Future<void> _enqueueAll(BuildContext context, List<Track> tracks,
@@ -2314,7 +2372,8 @@ class _TrackListState extends State<_TrackList> {
       current: widget.player.track?.id == track.id,
       selected: _selectedIds.contains(track.id),
       selecting: _selectedIds.isNotEmpty,
-      onLongPress: () => _toggleSelection(track),
+      onLongPress:
+          widget.selection == null ? null : () => _toggleSelection(track),
       onTap: () {
         if (_selectedIds.isNotEmpty) {
           _toggleSelection(track);
@@ -2335,26 +2394,8 @@ class _TrackListState extends State<_TrackList> {
   @override
   Widget build(BuildContext context) {
     final tracks = _sortedTracks;
-    // Back clears the selection first instead of leaving the screen, or the
-    // app when this is its first screen.
-    return PopScope(
-      canPop: _selectedIds.isEmpty,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _selectedIds.isNotEmpty) setState(_selectedIds.clear);
-      },
-      child: widget.asSliver
-          ? SliverMainAxisGroup(slivers: [
-              if (_selectedIds.isNotEmpty) _selectionHeader(tracks),
-              _trackRows(tracks),
-            ])
-          : _buildList(context, tracks),
-    );
+    return widget.asSliver ? _trackRows(tracks) : _buildList(context, tracks);
   }
-
-  Widget _selectionHeader(List<Track> tracks) => SliverPersistentHeader(
-        pinned: true,
-        delegate: _SelectionBarDelegate(_selectionBar(tracks)),
-      );
 
   Widget _trackRows(List<Track> tracks) => ListenableBuilder(
         listenable: Listenable.merge(
@@ -2379,34 +2420,37 @@ class _TrackListState extends State<_TrackList> {
     return _TabScrollView(
       nested: widget.nested,
       slivers: [
-        if (_selectedIds.isNotEmpty) _selectionHeader(tracks),
         SliverToBoxAdapter(
-          child: Column(
-            children: [
-              if (widget.top case final top?) top,
-              if (widget.deviceNotice case final notice?)
-                _DeviceStatusBanner(notice: notice),
-              if (!widget.filterable)
-                _PlayAllHeader(
-                  count: tracks.length,
-                  onPlay: () =>
-                      _playLibraryTracks(context, widget.player, tracks),
-                  onShuffle: () => _playLibraryTracks(
-                      context, widget.player, tracks,
-                      shuffle: true),
-                )
-              else ...[
-                _TrackListHeader(
-                  total: collapse ? tracks.length : widget.tracks.length,
-                  sort: _sort,
-                  onSort: _setSort,
-                  onShuffle: tracks.isEmpty
-                      ? null
-                      : () => _playLibraryTracks(context, widget.player, tracks,
-                          shuffle: true),
-                ),
+          child: SongSelectionPause(
+            paused: _selecting,
+            child: Column(
+              children: [
+                if (widget.top case final top?) top,
+                if (widget.deviceNotice case final notice?)
+                  _DeviceStatusBanner(notice: notice),
+                if (!widget.filterable)
+                  _PlayAllHeader(
+                    count: tracks.length,
+                    onPlay: () =>
+                        _playLibraryTracks(context, widget.player, tracks),
+                    onShuffle: () => _playLibraryTracks(
+                        context, widget.player, tracks,
+                        shuffle: true),
+                  )
+                else ...[
+                  _TrackListHeader(
+                    total: collapse ? tracks.length : widget.tracks.length,
+                    sort: _sort,
+                    onSort: _setSort,
+                    onShuffle: tracks.isEmpty
+                        ? null
+                        : () => _playLibraryTracks(
+                            context, widget.player, tracks,
+                            shuffle: true),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
         if (topics.isNotEmpty) ...[
@@ -2557,29 +2601,6 @@ class _Caret extends StatelessWidget {
         child: Icon(RhythmoIcons.caretDown,
             size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
-}
-
-/// Keeps the selection bar pinned while the list scrolls under it.
-class _SelectionBarDelegate extends SliverPersistentHeaderDelegate {
-  _SelectionBarDelegate(this.child);
-
-  static const double height = 56;
-  final Widget child;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(
-          BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      child;
-
-  @override
-  bool shouldRebuild(_SelectionBarDelegate oldDelegate) =>
-      child != oldDelegate.child;
 }
 
 /// The scrolling body of a library tab: below the pinned header's overlap,
@@ -2780,105 +2801,121 @@ class _TrackRow extends StatelessWidget {
         child: Semantics(
           selected: selected,
           label: track.title,
-          child: ListTile(
-            selected: selecting ? selected : current,
-            onTap: onTap,
-            onLongPress: onLongPress,
-            minTileHeight: 64,
-            // Keep the two text lines compact while allowing larger text to grow.
-            minVerticalPadding: 6,
-            contentPadding: const EdgeInsetsDirectional.only(start: 8, end: 0),
-            horizontalTitleGap: 12,
-            leading: selecting
-                ? SizedBox.square(
-                    dimension: 48,
-                    child: Checkbox(
-                        value: selected, onChanged: (_) => onLongPress?.call()),
-                  )
-                : _HoverPlay(
-                    enabled: wide && !current,
-                    child: _TrackArtwork(
-                        track: track, current: current, sync: sync),
-                  ),
-            title: Row(
-              children: [
-                if (current) ...[
-                  Semantics(
-                    label: 'در حال پخش',
-                    child: Icon(RhythmoIcons.waveformFill,
-                        size: 18, color: colors.primary),
-                  ),
-                  const SizedBox(width: 4),
-                ],
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: Text(
-                      track.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      // Regular, as every list title; the playing one is
-                      // medium and ember.
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: current ? FontWeight.w500 : FontWeight.w400,
-                        color: current ? colors.primary : colors.onSurface,
-                      ),
+          // Its own material, so the violet of a selected row and the ripple
+          // show over the backdrop.
+          child: Material(
+            type: MaterialType.transparency,
+            child: ListTile(
+              selected: selecting ? selected : current,
+              selectedTileColor: selecting
+                  ? colors.secondaryContainer
+                  : RhythmoColors.transparent,
+              onTap: onTap,
+              onLongPress: onLongPress,
+              minTileHeight: 64,
+              // Keep the two text lines compact while allowing larger text to grow.
+              minVerticalPadding: 6,
+              contentPadding:
+                  const EdgeInsetsDirectional.only(start: 8, end: 0),
+              horizontalTitleGap: 12,
+              leading: selecting
+                  ? Stack(children: [
+                      _TrackArtwork(track: track, current: current, sync: sync),
+                      if (selected) const SongSelectedMark(),
+                    ])
+                  : _HoverPlay(
+                      enabled: wide && !current,
+                      child: _TrackArtwork(
+                          track: track, current: current, sync: sync),
                     ),
-                  ),
-                ),
-              ],
-            ),
-            subtitle: switch (sync) {
-              SyncOperation(phase: SyncPhase.failed, :final error?) => Text(
-                  syncErrorMessage(error),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: secondary?.copyWith(color: colors.error),
-                ),
-              SyncOperation(preparing: true) => Text(
-                  'در حال آماده‌سازی فایل…',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: secondary?.copyWith(color: colors.primary),
-                ),
-              SyncOperation(:final kind, :final phase, :final progress) => Text(
-                  phase == SyncPhase.queued
-                      ? 'در صف ${_syncVerb(kind)}'
-                      : 'در حال ${_syncVerb(kind)} ${persianDigits((progress * 100).round())}٪',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: secondary?.copyWith(color: colors.primary),
-                ),
-              null => Row(
-                  children: [
-                    TrackSyncMark(
-                        location: locationOf(track),
-                        offlineUnavailable:
-                            availability == PlaybackAvailability.needsInternet,
-                        offlineChecking:
-                            availability == PlaybackAvailability.checking),
-                    Flexible(
+              title: Row(
+                children: [
+                  if (current) ...[
+                    Semantics(
+                      label: 'در حال پخش',
+                      child: Icon(RhythmoIcons.waveformFill,
+                          size: 18, color: colors.primary),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    child: ExcludeSemantics(
                       child: Text(
-                        artist == null || artist.isEmpty
-                            ? 'خوانندهٔ نامشخص'
-                            : artist,
+                        track.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: secondary,
+                        // Regular, as every list title; the playing one is
+                        // medium and ember.
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight:
+                              current ? FontWeight.w500 : FontWeight.w400,
+                          color: current ? colors.primary : colors.onSurface,
+                        ),
                       ),
                     ),
-                    if (sourceLabel case final source?)
-                      Text(' · $source', style: secondary),
-                    _LikeBadges(
-                      published: track.published,
-                      pending: track.publishState == PublishState.pending,
-                      liked: liked,
-                      likeCount: likeCount,
-                      style: secondary,
-                    ),
-                  ],
-                ),
-            },
-            trailing: actions,
+                  ),
+                ],
+              ),
+              subtitle: switch (sync) {
+                SyncOperation(phase: SyncPhase.failed, :final error?) => Text(
+                    syncErrorMessage(error),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: secondary?.copyWith(color: colors.error),
+                  ),
+                SyncOperation(preparing: true) => Text(
+                    'در حال آماده‌سازی فایل…',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: secondary?.copyWith(color: colors.primary),
+                  ),
+                SyncOperation(:final kind, :final phase, :final progress) =>
+                  Text(
+                    phase == SyncPhase.queued
+                        ? 'در صف ${_syncVerb(kind)}'
+                        : 'در حال ${_syncVerb(kind)} ${persianDigits((progress * 100).round())}٪',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: secondary?.copyWith(color: colors.primary),
+                  ),
+                null => Row(
+                    children: [
+                      TrackSyncMark(
+                          location: locationOf(track),
+                          offlineUnavailable: availability ==
+                              PlaybackAvailability.needsInternet,
+                          offlineChecking:
+                              availability == PlaybackAvailability.checking),
+                      Flexible(
+                        child: Text(
+                          artist == null || artist.isEmpty
+                              ? 'خوانندهٔ نامشخص'
+                              : artist,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: secondary,
+                        ),
+                      ),
+                      if (sourceLabel case final source?)
+                        Flexible(
+                          child: Text(' · $source',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: secondary),
+                        ),
+                      _LikeBadges(
+                        published: track.published,
+                        pending: track.publishState == PublishState.pending,
+                        liked: liked,
+                        likeCount: likeCount,
+                        style: secondary,
+                      ),
+                    ],
+                  ),
+              },
+              // One song's menu waits while several are being chosen.
+              trailing: selecting ? null : actions,
+            ),
           ),
         ),
       ),
@@ -3579,6 +3616,7 @@ class RecentlyPlayedScreen extends StatelessWidget {
 /// already has, so results appear as you type, even offline.
 class LibrarySearchScreen extends StatefulWidget {
   const LibrarySearchScreen({
+    this.selectionHeader,
     super.key,
     this.embedded = false,
     this.onBack,
@@ -3596,6 +3634,8 @@ class LibrarySearchScreen extends StatefulWidget {
   });
 
   /// Embedded in the app shell, without a second player or app bar.
+  /// Takes the place of the title while songs are selected.
+  final Widget? selectionHeader;
   final bool embedded;
 
   /// Returns from header-launched search to the primary library.
@@ -3735,26 +3775,28 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
               padding: EdgeInsets.fromLTRB(side, 8, side, 8),
               // One node for the whole bar, so a screen reader finds a
               // labelled 48 px field rather than a bare tap area.
-              child: MergeSemantics(
-                child: SearchBar(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  controller: _field,
-                  autoFocus: true,
-                  hintText: 'آهنگ، خواننده، آلبوم یا فهرست پخش',
-                  leading: const Icon(RhythmoIcons.magnifyingGlass),
-                  textInputAction: TextInputAction.search,
-                  trailing: [
-                    if (_query.isNotEmpty)
-                      IconButton(
-                        tooltip: 'پاک کردن جست‌وجو',
-                        onPressed: _clear,
-                        icon: const Icon(RhythmoIcons.x),
-                      ),
-                  ],
-                  onChanged: _setQuery,
-                  onSubmitted: (_) => _remember(),
-                ),
-              ),
+              child: SongSelectionPause(
+                  paused: widget.selectionHeader != null,
+                  child: MergeSemantics(
+                    child: SearchBar(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      controller: _field,
+                      autoFocus: true,
+                      hintText: 'آهنگ، خواننده، آلبوم یا فهرست پخش',
+                      leading: const Icon(RhythmoIcons.magnifyingGlass),
+                      textInputAction: TextInputAction.search,
+                      trailing: [
+                        if (_query.isNotEmpty)
+                          IconButton(
+                            tooltip: 'پاک کردن جست‌وجو',
+                            onPressed: _clear,
+                            icon: const Icon(RhythmoIcons.x),
+                          ),
+                      ],
+                      onChanged: _setQuery,
+                      onSubmitted: (_) => _remember(),
+                    ),
+                  )),
             ),
             Expanded(
               child: ListenableBuilder(
@@ -3779,18 +3821,30 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
           children: [
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 24, 4),
-              child: Row(
+              // The title keeps its height under the selection's header, so
+              // the results stay still whatever the text size.
+              child: Stack(
                 children: [
-                  if (widget.onBack != null)
-                    IconButton(
-                      tooltip: 'بازگشت به موسیقی من',
-                      onPressed: widget.onBack,
-                      icon: const BackButtonIcon(),
+                  Visibility.maintain(
+                    visible: widget.selectionHeader == null,
+                    child: Row(
+                      children: [
+                        if (widget.onBack != null)
+                          IconButton(
+                            tooltip: 'بازگشت به موسیقی من',
+                            onPressed: widget.onBack,
+                            icon: const BackButtonIcon(),
+                          ),
+                        Expanded(
+                          child: Text('جست‌وجو',
+                              style:
+                                  Theme.of(context).textTheme.headlineMedium),
+                        ),
+                      ],
                     ),
-                  Expanded(
-                    child: Text('جست‌وجو',
-                        style: Theme.of(context).textTheme.headlineMedium),
                   ),
+                  if (widget.selectionHeader case final header?)
+                    Positioned.fill(child: header),
                 ],
               ),
             ),

@@ -4,6 +4,7 @@ import 'package:rhythmo/features/settings/presentation/settings_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:rhythmo/core/widgets/rhythmo_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rhythmo/core/design/design.dart';
 import 'package:rhythmo/features/library/presentation/rhythmo_dock.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:rhythmo/core/api/api_client.dart';
@@ -26,6 +27,7 @@ import 'package:rhythmo/main.dart';
 import 'package:rhythmo/core/offline/response_cache.dart';
 import 'package:rhythmo/core/network/offline_strip.dart';
 import 'package:rhythmo/features/library/presentation/library_screen.dart';
+import 'package:rhythmo/features/library/presentation/song_selection.dart';
 
 import 'bot_link_controller_test.dart' show FakeBotsApi, linkedBale;
 import 'cache_controller_test.dart' show FakeAudioCache;
@@ -1276,33 +1278,131 @@ void main() {
         ]));
     await tester.longPress(find.text('First'));
     await tester.pumpAndSettle();
-    expect(find.text('۱ آهنگ انتخاب‌شده'), findsOneWidget);
+    expect(find.text('۱ آهنگ انتخاب شد'), findsOneWidget);
     expect(find.byType(MiniPlayer), findsOneWidget);
     expect(find.byTooltip('توقف'), findsNothing);
-    expect(
-        tester
-            .widgetList<Checkbox>(find.byType(Checkbox))
-            .where((checkbox) => checkbox.value == true)
-            .length,
-        1);
+    expect(find.byType(SongSelectedMark), findsOneWidget);
     await tester.tap(find.text('Second'));
     await tester.pumpAndSettle();
-    expect(find.text('۲ آهنگ انتخاب‌شده'), findsOneWidget);
+    expect(find.text('۲ آهنگ انتخاب شد'), findsOneWidget);
     expect(find.byTooltip('توقف'), findsNothing);
-    await tester.tap(find.byTooltip('لغو انتخاب همه'));
+    await tester.tap(find.text('لغو همه'));
     await tester.pumpAndSettle();
-    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(SongSelectedMark), findsNothing);
+    expect(find.byType(SongSelectionBar), findsNothing);
     await tester.longPress(find.text('First'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('انتخاب همه'));
+    await tester.tap(find.text('انتخاب همه'));
     await tester.pumpAndSettle();
-    expect(find.text('۲ آهنگ انتخاب‌شده'), findsOneWidget);
+    expect(find.text('۲ آهنگ انتخاب شد'), findsOneWidget);
     await tester.tap(find.byTooltip('لغو انتخاب'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Second'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('توقف'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  for (final size in const [Size(360, 740), Size(1280, 800)]) {
+    testWidgets(
+        'selecting keeps the list still and swaps the chrome at '
+        '${size.width.round()} px', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpApp(tester,
+          tokenStore: MemoryTokenStore('valid-token'),
+          playlists: FakePlaylistsApi(),
+          tracks: FakeTracksApi(const [
+            Track(
+                id: 's1',
+                title: 'First',
+                contentType: 'audio/mpeg',
+                sizeBytes: 1),
+            Track(
+                id: 's2',
+                title: 'Second',
+                contentType: 'audio/mpeg',
+                sizeBytes: 1),
+          ]));
+      final first = tester.getTopLeft(find.text('First'));
+      final covers = find.byType(RhythmoCoverRhythm).evaluate().length;
+      expect(find.byTooltip('افزودن موسیقی'), findsOneWidget);
+
+      await tester.longPress(find.text('First'));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('First')).dy, first.dy);
+      expect(find.byType(RhythmoCoverRhythm).evaluate().length, covers);
+      expect(find.byType(RhythmoDock), findsNothing);
+      expect(find.byType(TabBar), findsNothing);
+      expect(find.byTooltip('افزودن موسیقی'), findsNothing);
+      expect(find.byTooltip('اقدامات آهنگ'), findsNothing);
+      for (final label in ['پخش', 'پخش بعدی', 'فهرست پخش', 'دانلود', 'بیشتر']) {
+        final item = find.descendant(
+            of: find.byType(SongSelectionBar), matching: find.text(label));
+        expect(item, findsOneWidget, reason: label);
+        final target = tester.getSize(
+            find.ancestor(of: item, matching: find.byType(InkWell)).first);
+        expect(target.width, greaterThanOrEqualTo(48));
+        expect(target.height, greaterThanOrEqualTo(48));
+      }
+
+      // One song offers what several do.
+      await tester.tap(find.byTooltip('اقدامات انتخاب‌شده‌ها'));
+      await tester.pumpAndSettle();
+      expect(find.text('پسندیدن همه'), findsOneWidget);
+      expect(find.text('حذف آهنگ‌ها'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('۱ آهنگ انتخاب شد'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(RhythmoDock), findsOneWidget);
+      expect(find.byTooltip('افزودن موسیقی'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('First')), first);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('back ends a selection in search before leaving it',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpApp(tester,
+        tokenStore: MemoryTokenStore('valid-token'),
+        playlists: FakePlaylistsApi(),
+        tracks: FakeTracksApi(const [
+          Track(
+              id: 's1',
+              title: 'First',
+              contentType: 'audio/mpeg',
+              sizeBytes: 1),
+        ]));
+    await tester.tap(find.byTooltip('جست‌وجو'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(SearchBar), 'First');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    final row = find.descendant(
+        of: find.byType(ListTile), matching: find.text('First'));
+    final before = tester.getTopLeft(row).dy;
+    await tester.longPress(row);
+    await tester.pumpAndSettle();
+    expect(find.text('۱ آهنگ انتخاب شد'), findsOneWidget);
+    expect(tester.getTopLeft(row).dy, before);
+    expect(tester.takeException(), isNull);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(SongSelectionBar), findsNothing);
+    expect(find.byType(SearchBar), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchBar), findsNothing);
   });
 
   testWidgets('several selected tracks get bulk actions and back clears them',
@@ -1328,16 +1428,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Second'));
     await tester.pumpAndSettle();
-    expect(find.text('۲ آهنگ انتخاب‌شده'), findsOneWidget);
+    expect(find.text('۲ آهنگ انتخاب شد'), findsOneWidget);
 
     await tester.tap(find.byTooltip('اقدامات انتخاب‌شده‌ها'));
     await tester.pumpAndSettle();
-    expect(find.text('پخش بعدی'), findsOneWidget);
     expect(find.text('افزودن به صف'), findsOneWidget);
     expect(find.text('حذف آهنگ‌ها'), findsOneWidget);
     await tester.tap(find.text('پسندیدن همه'));
     await tester.pumpAndSettle();
-    expect(find.text('۲ آهنگ انتخاب‌شده'), findsNothing);
+    expect(find.text('۲ آهنگ انتخاب شد'), findsNothing);
 
     await tester.longPress(find.text('First'));
     await tester.pumpAndSettle();
@@ -1351,7 +1450,7 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('۲ آهنگ انتخاب‌شده'), findsNothing);
+    expect(find.text('۲ آهنگ انتخاب شد'), findsNothing);
     expect(find.text('First'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
