@@ -370,6 +370,32 @@ void main() {
     expect(find.byType(LibraryScreen), findsOneWidget);
   });
 
+  for (final width in const [360.0, 800.0, 1280.0]) {
+    testWidgets('the header reaches both window edges at ${width.round()} px',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpApp(tester,
+          tokenStore: MemoryTokenStore('valid-token'),
+          tracks: FakeTracksApi(const [
+            Track(
+                id: 's1',
+                title: 'First',
+                contentType: 'audio/mpeg',
+                sizeBytes: 1),
+          ]));
+      final header = tester.getRect(find.byType(AppBar).first);
+      expect(header.left, 0);
+      expect(header.right, width);
+      // The songs keep a gutter of their own.
+      final title = tester.getRect(find.text('First').first);
+      expect(title.left, greaterThanOrEqualTo(16));
+      expect(title.right, lessThanOrEqualTo(width - 16));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('without a saved token the sign-in screen is shown', (
     tester,
   ) async {

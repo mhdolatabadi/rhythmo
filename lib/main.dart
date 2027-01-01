@@ -567,69 +567,38 @@ class _RhythmoAppState extends State<RhythmoApp> {
           theme: RhythmoTheme.light(),
           darkTheme: RhythmoTheme.dark(),
           themeMode: _preferences.value.themeMode,
-          home: _WebEdgeInsets(
-            child: BackendGate(
-              network: _network,
-              healthCheck: widget.healthCheck ?? _apiClient?.checkHealth,
-              child: _auth == null ||
-                      _uploads == null ||
-                      _sync == null ||
-                      _library == null ||
-                      _player == null
-                  ? const SizedBox.shrink()
-                  : AuthGate(
-                      controller: _auth,
-                      adminApi: _apiClient,
-                      player: _player,
-                      library: _library,
-                      playlists: _playlists,
-                      recent: _recent,
-                      forYou: _forYou,
-                      localAudio: _localAudio,
-                      uploads: _uploads,
-                      sync: _sync,
-                      cache: _cache,
-                      botLinks: _botLinks,
-                      storageRequests: _storageRequests,
-                      linkImports: _linkImports,
-                      identify: _identify,
-                      store: _store,
-                      notifications: _notifications,
-                      picker: widget.picker ?? FilePickerAudioPicker(),
-                    ),
-            ),
+          home: BackendGate(
+            network: _network,
+            healthCheck: widget.healthCheck ?? _apiClient?.checkHealth,
+            child: _auth == null ||
+                    _uploads == null ||
+                    _sync == null ||
+                    _library == null ||
+                    _player == null
+                ? const SizedBox.shrink()
+                : AuthGate(
+                    controller: _auth,
+                    adminApi: _apiClient,
+                    player: _player,
+                    library: _library,
+                    playlists: _playlists,
+                    recent: _recent,
+                    forYou: _forYou,
+                    localAudio: _localAudio,
+                    uploads: _uploads,
+                    sync: _sync,
+                    cache: _cache,
+                    botLinks: _botLinks,
+                    storageRequests: _storageRequests,
+                    linkImports: _linkImports,
+                    identify: _identify,
+                    store: _store,
+                    notifications: _notifications,
+                    picker: widget.picker ?? FilePickerAudioPicker(),
+                  ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _WebEdgeInsets extends StatelessWidget {
-  const _WebEdgeInsets({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!kIsWeb) return child;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final horizontal = switch (width) {
-          >= 1200 => 32.0,
-          >= 720 => 24.0,
-          _ => 0.0,
-        };
-        if (horizontal == 0) return child;
-        return ColoredBox(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: horizontal),
-            child: child,
-          ),
-        );
-      },
     );
   }
 }
