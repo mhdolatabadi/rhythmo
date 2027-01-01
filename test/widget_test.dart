@@ -349,6 +349,11 @@ class FakeLinkImportsApi implements LinkImportsApi {
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  testWidgets('the app keeps the Persian title of its page', (tester) async {
+    await _pumpApp(tester, tokenStore: MemoryTokenStore());
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).title, 'ریتمو');
+  });
+
   testWidgets('shows setup instructions without API configuration', (
     tester,
   ) async {

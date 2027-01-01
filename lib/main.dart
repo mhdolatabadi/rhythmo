@@ -523,7 +523,8 @@ class _RhythmoAppState extends State<RhythmoApp> {
       child: ListenableBuilder(
         listenable: _preferences,
         builder: (context, _) => MaterialApp(
-          title: 'rhythmo',
+          // The browser tab's title, and the name in Android's recent apps.
+          title: 'ریتمو',
           builder: (context, child) {
             final page = AudioSharingScope(
                 sync: _sync,
