@@ -88,6 +88,17 @@ void main() {
 
       // Play and like are 48 px targets that work.
       final play = find.byTooltip('پخش loved');
+
+      // One set of bars, clear of the play button and the rank.
+      final bars = find.descendant(
+          of: find.bySemanticsLabel(RegExp('^رتبهٔ ۱:')),
+          matching: find.byType(RhythmoCoverRhythm));
+      expect(bars, findsOneWidget);
+      final barsRect = tester.getRect(
+          find.descendant(of: bars, matching: find.byType(CustomPaint)).first);
+      expect(barsRect.overlaps(tester.getRect(play)), isFalse);
+      expect(barsRect.overlaps(tester.getRect(find.text(persianDigits(1)))),
+          isFalse);
       _expectTarget(tester, play);
       _expectTarget(tester, find.widgetWithText(TextButton, '۵'));
       await tester.tap(find.widgetWithText(TextButton, '۵'));
