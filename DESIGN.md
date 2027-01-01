@@ -376,6 +376,11 @@ All live in `lib/core/design/` and are exported from `design.dart`.
 - **showRhythmoConfirm:** confirmation dialogs. «انصراف» is the safe default
   and takes keyboard focus; destructive actions are drawn in the error colour.
 - **GlassSurface / GlassSurface.level:** the glass layers above.
+- **Selecting songs** (`song_selection.dart`): a long press starts it. The
+  header becomes the count with cancel and select all, and the dock becomes
+  labelled actions; both take the same space, so the list never moves.
+  Covers stay. A selected row is violet with a check on its cover. Row menus,
+  the add button, tabs and list controls wait until it ends; back ends it.
 - **Chips, sliders, tabs, inputs, snackbars, tooltips:** themed in
   `lib/app/app_theme.dart` from the same tokens.
 
