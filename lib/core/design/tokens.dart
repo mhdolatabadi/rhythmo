@@ -74,7 +74,10 @@ abstract final class RhythmoColors {
 
   /// The light theme's seed: a deeper ember that keeps its contrast on
   /// light surfaces. The light scheme is derived from it.
-  static const lightSeed = Color(0xFFAD2638);
+  static const lightSeed = Color(0xFFC22D3B);
+
+  /// Violet for the light theme: deep enough for text and icons.
+  static const lightSecondary = Color(0xFF5B47C7);
 
   // Ambient light behind the app: navy, only faintly tinted, never red.
   static const ambientCoralAlpha = 0.06;

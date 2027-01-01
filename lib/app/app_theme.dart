@@ -35,10 +35,18 @@ abstract final class RhythmoTheme {
   );
 
   /// The light scheme is Material's own, seeded from a deeper ember so the
-  /// accent keeps its contrast on light surfaces.
+  /// accent keeps its contrast on light surfaces. Its muted accents give way
+  /// to the brand's ember and violet.
   static final _lightScheme = ColorScheme.fromSeed(
     seedColor: RhythmoColors.lightSeed,
     brightness: Brightness.light,
+  ).copyWith(
+    primary: RhythmoColors.lightSeed,
+    onPrimary: RhythmoColors.highlight,
+    secondary: RhythmoColors.lightSecondary,
+    onSecondary: RhythmoColors.highlight,
+    secondaryContainer: RhythmoColors.onSecondaryContainer,
+    onSecondaryContainer: RhythmoColors.secondaryContainer,
   );
 
   static ThemeData _build(Brightness brightness) {

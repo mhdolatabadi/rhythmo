@@ -145,6 +145,18 @@ void main() {
         expect(contrast(RhythmoTokens.light.focusRing, surface),
             greaterThanOrEqualTo(3));
       }
+      expect(scheme.primary, RhythmoColors.lightSeed);
+      expect(scheme.secondary, RhythmoColors.lightSecondary);
+      for (final (text, fill) in [
+        (scheme.onPrimary, scheme.primary),
+        (scheme.onSecondary, scheme.secondary),
+        (scheme.onSecondaryContainer, scheme.secondaryContainer),
+        (scheme.primary, scheme.surface),
+        (scheme.primary, scheme.surfaceContainerHigh),
+        (scheme.secondary, scheme.surface),
+      ]) {
+        expect(contrast(text, fill), greaterThanOrEqualTo(4.5));
+      }
       final focused =
           theme.filledButtonTheme.style!.side!.resolve({WidgetState.focused});
       expect(focused?.color, RhythmoTokens.light.focusRing);
