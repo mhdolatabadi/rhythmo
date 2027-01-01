@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rhythmo/app/app_configuration.dart';
+import 'package:rhythmo/app/app_theme.dart';
 import 'package:rhythmo/features/playlists/presentation/add_to_playlist.dart';
 import 'package:rhythmo/core/design/design.dart';
 import 'package:rhythmo/core/format_size.dart';
@@ -133,6 +134,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   double _settleFrom = 0;
   bool _closing = false;
 
+  /// The backdrop is dark in both themes, so what sits on it is too.
+  static final ThemeData _theme = RhythmoTheme.dark();
+
   PlayerController get _player => widget.player;
 
   @override
@@ -251,38 +255,47 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
           return const SizedBox.shrink();
         }
         final tint = trackTint(track);
-        return Transform.translate(
-          offset: Offset(0, _drag),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onVerticalDragUpdate: _onDragUpdate,
-            onVerticalDragEnd: _onDragEnd,
-            // The song's own cover fills the screen; a dark wash over its
-            // lower part keeps the title and controls readable.
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _CoverBackdrop(track: track, tint: tint),
-                Material(
-                  type: MaterialType.transparency,
-                  child: SafeArea(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints:
-                            const BoxConstraints(maxWidth: nowPlayingMaxWidth),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(RhythmoSpace.lg, 0,
-                              RhythmoSpace.lg, RhythmoSpace.sm),
-                          child: LayoutBuilder(
-                            builder: (context, constraints) =>
-                                _layout(context, constraints, track, tint),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
+          child: Theme(
+            data: _theme,
+            child: Transform.translate(
+              offset: Offset(0, _drag),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragUpdate: _onDragUpdate,
+                onVerticalDragEnd: _onDragEnd,
+                // The song's own cover fills the screen; a dark wash over its
+                // lower part keeps the title and controls readable.
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _CoverBackdrop(track: track, tint: tint),
+                    Material(
+                      type: MaterialType.transparency,
+                      child: SafeArea(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                                maxWidth: nowPlayingMaxWidth),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                  RhythmoSpace.lg,
+                                  0,
+                                  RhythmoSpace.lg,
+                                  RhythmoSpace.sm),
+                              child: LayoutBuilder(
+                                builder: (context, constraints) =>
+                                    _layout(context, constraints, track, tint),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         );

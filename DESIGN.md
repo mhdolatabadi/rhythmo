@@ -285,6 +285,7 @@ form of the ezafe, «همهٔ آهنگ‌ها», never «همه‌ی آهنگ‌
   stay compact visually but every touch target is still at least 48px.
 - **Direction:** RTL by default. Time and transport stay left to right, as
   on every player. Each lyric line takes the direction of its own text.
+- The full-screen player stays dark in both themes, because its backdrop is.
 - **One shell, signed in or not.** Every screen, sign-in and error
   screens included, sits on the aurora under the same brand header
   (`RhythmoBrand`), with forms and welcomes in flat glass cards. The

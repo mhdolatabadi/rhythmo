@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rhythmo/core/design/tokens.dart';
 import 'package:rhythmo/app/app_theme.dart';
 import 'package:rhythmo/core/widgets/rhythmo_icons.dart';
 import 'package:rhythmo/features/library/data/track.dart';
@@ -67,13 +69,15 @@ void main() {
   /// A page with an "open" button, then the now-playing screen opened over
   /// it, as the mini player does.
   Future<void> open(WidgetTester tester,
-      {bool reduceMotion = false, PlaylistsController? playlists}) async {
+      {bool reduceMotion = false,
+      PlaylistsController? playlists,
+      ThemeData? theme}) async {
     await player.playFrom(_tracks, 0);
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('fa'),
       supportedLocales: const [Locale('fa')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: RhythmoTheme.dark(),
+      theme: theme ?? RhythmoTheme.dark(),
       builder: (context, child) {
         final page = MediaQuery(
           data:
@@ -98,6 +102,20 @@ void main() {
     await tester.tap(find.text('open'));
     await advanceUi(tester);
   }
+
+  testWidgets('stays readable on its dark backdrop in the light theme',
+      (tester) async {
+    await open(tester, theme: RhythmoTheme.light());
+    for (final text in [_tracks[0].title, 'Artist A', '۰:۰۰']) {
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+      expect(
+          contrastRatio(paragraph.text.style!.color!, RhythmoColors.background),
+          greaterThanOrEqualTo(4.5),
+          reason: text);
+    }
+    final context = tester.element(find.byType(Slider));
+    expect(Theme.of(context).brightness, Brightness.dark);
+  });
 
   testWidgets('shows the track, its artist and times', (tester) async {
     await open(tester);
