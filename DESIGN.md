@@ -161,6 +161,8 @@ thing that moves on its own.
   theme (Settings → appearance, from #281) uses Material's scheme seeded
   from a deeper ember (`RhythmoColors.lightSeed`): its containers are plain
   tonal fills, not translucent glass, and its focus ring is that ember.
+  Primary buttons use the same ember (#C22D3B) and selection a deeper violet
+  (#5B47C7).
 - One accent at a time. Ember marks the primary action and the playing
   state; violet marks selection and secondary emphasis.
 - Glass with restraint. Blur is reserved for chrome and panels; cards and
